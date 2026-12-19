@@ -397,10 +397,10 @@ public:
       } else {
         display.setColor(UIColor::primary_txt);
         display.setTextSize(1);
-        sprintf(tmp, "PRIVATE: %d", ((MsgPreviewScreen*)_task->msg_preview)->getPrivateUnread());
+        snprintf(tmp, sizeof(tmp), "PRIVATE: %d", _task->getPrivateUnreadCount());
         display.drawTextCentered(display.width() / 2, 22, tmp);
         display.setColor(UIColor::secondary_txt);
-        sprintf(tmp, "PUBLIC: %d", ((MsgPreviewScreen*)_task->msg_preview)->getPublicUnread());
+        snprintf(tmp, sizeof(tmp), "PUBLIC: %d", _task->getPublicUnreadCount());
         display.drawTextCentered(display.width() / 2, 34, tmp);
         if (_node_prefs->ui_show_clock) {
           display.setTextSize(3);
@@ -415,7 +415,7 @@ public:
           display.drawTextCentered(display.width() / 2, 32, tmp);
         #endif
         display.setTextSize(1);
-        display.setColor(UIColor.secondary_txt);
+        display.setColor(UIColor::secondary_txt);
         #ifdef BLE_PIN_CODE
         sprintf(tmp, "Bluetooth: %s", _task->isBluetoothEnabled() ? "ON" : "OFF");
         display.drawTextCentered(display.width() / 2, 46, tmp);
