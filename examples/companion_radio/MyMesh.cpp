@@ -2614,20 +2614,22 @@ void MyMesh::checkSerialInterface() {
   const bool transport_authenticated = _serial && _serial->isConnected();
 
   if (transport_authenticated) {
-    bool session_ready = false;
-    if (_mercury_transport_authenticated) {
-      session_ready = _mercury_security.refreshAuthenticatedSession(now_ms);
-    }
-
-    if (!session_ready) {
+    if (!_mercury_transport_authenticated) {
+      // Start one bounded session for this authenticated BLE connection.
+      // Do not silently renew it from the main loop: after 15 minutes the
+      // peer must disconnect and complete BLE authentication again.
       _mercury_security.clear();
-      session_ready = _mercury_security.establishAuthenticatedSession(
-          MercurySecurityCore::AccessLevel::PAIRED,
-          now_ms,
-          MercurySecurityCore::MAX_SESSION_LIFETIME_MS);
+      _mercury_transport_authenticated =
+          _mercury_security.establishAuthenticatedSession(
+              MercurySecurityCore::AccessLevel::PAIRED,
+              now_ms,
+              MercurySecurityCore::MAX_SESSION_LIFETIME_MS);
+    } else if (!_mercury_security.isSessionActive(now_ms)) {
+      // Keep the "authentication seen" latch set until BLE disconnects.
+      // Otherwise the loop would immediately create a fresh session and
+      // defeat the absolute session lifetime.
+      _mercury_security.clear();
     }
-
-    _mercury_transport_authenticated = session_ready;
   } else {
     _mercury_security.clear();
     _mercury_transport_authenticated = false;
