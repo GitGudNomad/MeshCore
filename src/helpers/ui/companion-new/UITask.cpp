@@ -378,30 +378,46 @@ public:
       if (_node_prefs->ui_show_clock && compact_screen) {
         display.setColor(UIColor::primary_txt);
         display.setTextSize(1);
-        display.setColor(UIColor::primary_txt);
-        display.setTextSize(1);
-        snprintf(tmp, sizeof(tmp), "PRIVATE: %d", _task->getPrivateUnreadCount());
+        snprintf(tmp, sizeof(tmp), "MSG:%d", _task->getMsgCount());
         display.drawTextLeftAlign(0, 19, tmp);
         display.setColor(UIColor::secondary_txt);
-        snprintf(tmp, sizeof(tmp), "PUBLIC: %d", _task->getPublicUnreadCount());
-        display.drawTextLeftAlign(0, 30, tmp);
-        display.setColor(UIColor::secondary_txt);
-        #ifdef BLE_PIN_CODE
-        snprintf(tmp, sizeof(tmp), "Bluetooth: %s", _task->isBluetoothEnabled() ? "ON" : "OFF");
-        display.drawTextLeftAlign(0, 41, tmp);
+        display.drawTextRightAlign(display.width() - 1, 19, date_str);
+
+        display.setColor(UIColor::primary_txt);
+        #ifdef ENABLE_WIFI_INTERFACE
+        display.setTextSize(1);
+        display.drawTextCentered(display.width() / 2, 29, time_str);
+        IPAddress ip = WiFi.localIP();
+        snprintf(tmp, sizeof(tmp), "IP: %d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
+        display.drawTextCentered(display.width() / 2, 40, tmp);
         #else
-        display.drawTextLeftAlign(0, 41, "Bluetooth: N/A");
+        display.setTextSize(2);
+        display.drawTextCentered(display.width() / 2, 30, time_str);
         #endif
-        display.setColor(_task->hasConnection() ? UIColor::warning_txt : UIColor::secondary_txt);
-        display.drawTextLeftAlign(0, 52, _task->hasConnection() ? "Phone: CONNECTED" : "Phone: DISCONNECTED");
+
+        if (_task->hasConnection()) {
+          display.setColor(UIColor::warning_txt);
+          display.setTextSize(1);
+          display.drawTextCentered(display.width() / 2, 51, "< Connected >");
+        } else if (_task->getBLEPin() != 0) { // BT pin
+          display.setColor(UIColor::warning_txt);
+          display.setTextSize(1);
+          snprintf(tmp, sizeof(tmp), "Pin:%lu", (unsigned long)_task->getBLEPin());
+          display.drawTextCentered(display.width() / 2, 51, tmp);
+        }
       } else {
         display.setColor(UIColor::primary_txt);
+        #ifdef ENABLE_WIFI_INTERFACE
+        // smaller unread message ui for wifi variants
         display.setTextSize(1);
-        snprintf(tmp, sizeof(tmp), "PRIVATE: %d", _task->getPrivateUnreadCount());
+        sprintf(tmp, "Unread Msg: %d", _task->getMsgCount());
         display.drawTextCentered(display.width() / 2, 22, tmp);
-        display.setColor(UIColor::secondary_txt);
-        snprintf(tmp, sizeof(tmp), "PUBLIC: %d", _task->getPublicUnreadCount());
-        display.drawTextCentered(display.width() / 2, 34, tmp);
+        #else
+        // larger unread message ui for non wifi variants
+        display.setTextSize(2);
+        sprintf(tmp, "MSG: %d", _task->getMsgCount());
+        display.drawTextCentered(display.width() / 2, 22, tmp);
+        #endif
         if (_node_prefs->ui_show_clock) {
           display.setTextSize(3);
           display.drawTextCentered(display.width() / 2, 60, time_str);
@@ -414,15 +430,24 @@ public:
           display.setTextSize(1);
           display.drawTextCentered(display.width() / 2, 32, tmp);
         #endif
-        display.setTextSize(1);
-        display.setColor(UIColor::secondary_txt);
-        #ifdef BLE_PIN_CODE
-        sprintf(tmp, "Bluetooth: %s", _task->isBluetoothEnabled() ? "ON" : "OFF");
-        display.drawTextCentered(display.width() / 2, 46, tmp);
-        #endif
-        display.setColor(_task->hasConnection() ? UIColor::warning_txt : UIColor::secondary_txt);
-        display.drawTextCentered(display.width() / 2, 57,
-          _task->hasConnection() ? "Phone: CONNECTED" : "Phone: DISCONNECTED");
+        if (_task->hasConnection()) {
+          display.setColor(UIColor::warning_txt);
+          display.setTextSize(1);
+          if (_node_prefs->ui_show_clock)
+            display.drawTextCentered(display.width() / 2, 110, "< Connected >");
+          else
+            display.drawTextCentered(display.width() / 2, 43, "< Connected >");
+        } else if (_task->getBLEPin() != 0) { // BT pin
+          display.setColor(UIColor::warning_txt);
+          sprintf(tmp, "Pin:%lu", (unsigned long)_task->getBLEPin());
+          if (_node_prefs->ui_show_clock) {
+            display.setTextSize(1);
+            display.drawTextCentered(display.width() / 2, 110, tmp);
+          } else {
+            display.setTextSize(2);
+            display.drawTextCentered(display.width() / 2, 43, tmp);
+          }
+        }
       }
     } else if (_page == HomePage::RECENT) {
       display.setColor(UIColor::primary_txt);
@@ -769,39 +794,20 @@ class MsgPreviewScreen : public UIScreen {
     uint32_t timestamp;
     char origin[62];
     char msg[UI_MSG_PREVIEW_SIZE];
-    bool is_private;
   };
   #define MAX_UNREAD_MSGS   32
   int num_unread;
-  int private_unread;
-  int public_unread;
   int head = MAX_UNREAD_MSGS - 1; // index of latest unread message
   MsgEntry unread[MAX_UNREAD_MSGS];
 
 public:
-  MsgPreviewScreen(UITask* task, mesh::RTCClock* rtc) : _task(task), _rtc(rtc) {
-    num_unread = 0;
-    private_unread = 0;
-    public_unread = 0;
-  }
+  MsgPreviewScreen(UITask* task, mesh::RTCClock* rtc) : _task(task), _rtc(rtc) { num_unread = 0; }
 
-  void addPreview(uint8_t path_count, const char* from_name, const char* msg, bool is_private) {
-    // The preview queue is bounded. If full, the oldest entry is overwritten;
-    // remove its category from the counters before recording the new message.
-    if (num_unread == MAX_UNREAD_MSGS) {
-      _task->adjustUnreadCounts(unread[(head + 1) % MAX_UNREAD_MSGS].is_private, -1);
-      if (unread[(head + 1) % MAX_UNREAD_MSGS].is_private) private_unread--;
-      else public_unread--;
-    } else {
-      num_unread++;
-    }
+  void addPreview(uint8_t path_count, const char* from_name, const char* msg) {
     head = (head + 1) % MAX_UNREAD_MSGS;
-    _task->adjustUnreadCounts(is_private, 1);
-    if (is_private) private_unread++;
-    else public_unread++;
+    if (num_unread < MAX_UNREAD_MSGS) num_unread++;
 
     auto p = &unread[head];
-    p->is_private = is_private;
     p->timestamp = _rtc->getCurrentTime();
     if (path_count == 0xFF) {
       snprintf(p->origin, sizeof(p->origin), "(D) %s:", from_name);
@@ -851,9 +857,6 @@ public:
 
   bool handleInput(char c) override {
     if (c == KEY_NEXT || c == KEY_RIGHT) {
-      _task->adjustUnreadCounts(unread[head].is_private, -1);
-      if (unread[head].is_private) private_unread--;
-      else public_unread--;
       head = (head + MAX_UNREAD_MSGS - 1) % MAX_UNREAD_MSGS;
       num_unread--;
       if (num_unread == 0) {
@@ -863,9 +866,6 @@ public:
     }
     if (c == KEY_ENTER) {
       num_unread = 0;  // clear unread queue
-      private_unread = 0;
-      public_unread = 0;
-      _task->clearUnreadCounts();
       _task->gotoHomeScreen();
       return true;
     }
@@ -958,7 +958,7 @@ void UITask::onMessageRecv(mesh::Packet *pkt, const ContactInfo &from, uint8_t t
   if (!(txt_type == TXT_TYPE_PLAIN || txt_type == TXT_TYPE_SIGNED_PLAIN)) return;
 
   uint8_t path_count = pkt->isRouteFlood() ? pkt->getPathHashCount() : 0xFF;
-  ((MsgPreviewScreen *) msg_preview)->addPreview(path_count, from.name, text, true);
+  ((MsgPreviewScreen *) msg_preview)->addPreview(path_count, from.name, text);
   setCurrScreen(msg_preview);
 
   if (_display != NULL) {
@@ -981,7 +981,7 @@ void UITask::onMessageRecv(mesh::Packet *pkt, const ContactInfo &from, uint8_t t
 
 void UITask::onChannelMessageRecv(mesh::Packet *pkt, ChannelDetails& channel_details, const char* text) {
   uint8_t path_count = pkt->isRouteFlood() ? pkt->getPathHashCount() : 0xFF;
-  ((MsgPreviewScreen *) msg_preview)->addPreview(path_count, channel_details.name, text, false);
+  ((MsgPreviewScreen *) msg_preview)->addPreview(path_count, channel_details.name, text);
   setCurrScreen(msg_preview);
 
   if (_display != NULL) {
