@@ -96,6 +96,9 @@ void SerialBLEInterface::onAuthenticationComplete(esp_ble_auth_cmpl_t cmpl) {
     deviceConnected = true;
   } else {
     BLE_DEBUG_PRINTLN(" - SecurityCallback - Authentication Failure");
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+    ++connection_generation;
+#endif
     deviceConnected = false;
     xQueueReset(recv_queue);
     pServer->disconnect(last_conn_id);
@@ -110,6 +113,10 @@ void SerialBLEInterface::onConnect(BLEServer* pServer) {
 
 void SerialBLEInterface::onConnect(BLEServer* pServer, esp_ble_gatts_cb_param_t *param) {
 #ifdef MERCURY_SECURITY_CORE_ENABLED
+  // Invalidate any session associated with the previous link, even if the
+  // main loop does not observe the brief disconnected state.
+  ++connection_generation;
+
   // The companion transport maintains one authenticated connection context.
   // Reject any additional central rather than allowing its connection ID or
   // authentication callback to interfere with the active peer.
@@ -132,6 +139,9 @@ void SerialBLEInterface::onMtuChanged(BLEServer* pServer, esp_ble_gatts_cb_param
 
 void SerialBLEInterface::onDisconnect(BLEServer* pServer) {
   BLE_DEBUG_PRINTLN("onDisconnect()");
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  ++connection_generation;
+#endif
   deviceConnected = false;
   xQueueReset(recv_queue); // discard command frames from the previous connection
   if (_isEnabled) {
