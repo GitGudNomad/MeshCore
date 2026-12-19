@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/mercury-heltec-boot-animation
+      - feature/mercury-security-core
   workflow_dispatch:
 
 permissions:
@@ -41,7 +42,8 @@ jobs:
           test -s "$BUILD_DIR/firmware.bin"
           test -s "$BUILD_DIR/firmware-merged.bin"
           sha256sum "$BUILD_DIR/firmware.bin" "$BUILD_DIR/firmware-merged.bin" > "$BUILD_DIR/SHA256SUMS.txt"
-          cp docs/project-mercury-boot-animation.md "$BUILD_DIR/README-Mercury.txt"
+          cp docs/MERCURY_SECURITY_ARCHITECTURE.md "$BUILD_DIR/README-Mercury-Security.txt"
+          cp docs/project-mercury-boot-animation.md "$BUILD_DIR/README-Mercury-Boot-Animation.txt"
 
       - name: Upload flashable firmware package
         uses: actions/upload-artifact@v4
