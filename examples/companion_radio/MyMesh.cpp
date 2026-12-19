@@ -11,6 +11,9 @@
   #if defined(ENABLE_PRIVATE_KEY_IMPORT) || defined(ENABLE_PRIVATE_KEY_EXPORT)
     #error "Mercury firmware must disable private-key import and export"
   #endif
+  #if defined(ENABLE_WIFI_INTERFACE)
+    #error "Initial Mercury security target must not expose the Wi-Fi serial interface"
+  #endif
 #endif
 
 #define CMD_APP_START                 1
