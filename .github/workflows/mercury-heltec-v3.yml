@@ -44,7 +44,7 @@ jobs:
           BUILD_DIR=".pio/build/Heltec_v3_companion_radio_ble_mercury"
           test -s "$BUILD_DIR/firmware.bin"
           test -s "$BUILD_DIR/firmware-merged.bin"
-          sha256sum "$BUILD_DIR/firmware.bin" "$BUILD_DIR/firmware-merged.bin" > "$BUILD_DIR/SHA256SUMS.txt"
+          (cd "$BUILD_DIR" && sha256sum firmware.bin firmware-merged.bin > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
           cp docs/MERCURY_SECURITY_ARCHITECTURE.md "$BUILD_DIR/README-Mercury-Security.txt"
           cp docs/project-mercury-boot-animation.md "$BUILD_DIR/README-Mercury-Boot-Animation.txt"
           cp docs/MERCURY_HARDWARE_ACCEPTANCE.md "$BUILD_DIR/README-Mercury-Hardware-Acceptance.txt"
