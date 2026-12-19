@@ -15,6 +15,8 @@ class SerialBLEInterface : public BaseSerialInterface, BLESecurityCallbacks, BLE
   volatile bool deviceConnected; // updated by BLE callbacks; read by the main loop
 #ifdef MERCURY_SECURITY_CORE_ENABLED
   volatile uint32_t connection_generation;
+  uint8_t active_peer_address[6];
+  bool active_peer_address_valid;
 #endif
   bool oldDeviceConnected;
   bool _isEnabled;
@@ -50,6 +52,7 @@ protected:
   void onConnect(BLEServer* pServer, esp_ble_gatts_cb_param_t *param) override;
   void onMtuChanged(BLEServer* pServer, esp_ble_gatts_cb_param_t* param) override;
   void onDisconnect(BLEServer* pServer) override;
+  void onDisconnect(BLEServer* pServer, esp_ble_gatts_cb_param_t* param) override;
 
   // BLECharacteristicCallbacks methods
   void onWrite(BLECharacteristic* pCharacteristic, esp_ble_gatts_cb_param_t* param) override;
@@ -61,6 +64,8 @@ public:
     deviceConnected = false;
 #ifdef MERCURY_SECURITY_CORE_ENABLED
     connection_generation = 0;
+    memset(active_peer_address, 0, sizeof(active_peer_address));
+    active_peer_address_valid = false;
 #endif
     oldDeviceConnected = false;
     adv_restart_time = 0;
