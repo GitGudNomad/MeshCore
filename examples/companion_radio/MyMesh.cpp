@@ -1116,7 +1116,13 @@ void MyMesh::handleCmdFrame(size_t len) {
     out_frame[i++] = FIRMWARE_VER_CODE;
     out_frame[i++] = MAX_CONTACTS / 2;   // v3+
     out_frame[i++] = MAX_GROUP_CHANNELS; // v3+
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+    // Preserve the legacy response layout but never disclose the pairing PIN
+    // through the Companion Protocol.
+    memset(&out_frame[i], 0, 4);
+#else
     memcpy(&out_frame[i], &_prefs.ble_pin, 4);
+#endif
     i += 4;
     memset(&out_frame[i], 0, 12);
     strcpy((char *)&out_frame[i], FIRMWARE_BUILD_DATE);
