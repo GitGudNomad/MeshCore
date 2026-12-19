@@ -2,6 +2,12 @@
 #include <Mesh.h>
 #include "MyMesh.h"
 
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  #include <esp_random.h>
+  #include <bootloader_random.h>
+  #include <helpers/mercury_security/MercuryPasskey.h>
+#endif
+
 #if defined(ENABLE_WIFI_INTERFACE) && defined(ENABLE_ESP_MDNS)
 #define HAS_ESP_MDNS
 #include <ESPmDNS.h>
@@ -193,8 +199,21 @@ void setup() {
   if (the_mesh.getNodePrefs()->ble_pin == 0) {
 #ifdef DISPLAY_CLASS
     if (disp != NULL && BLE_PIN_CODE == 123456) {
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+      // Enable the ESP32-S3 entropy source before BLE starts. The bootloader
+      // entropy source is not guaranteed to remain enabled after app startup.
+      bootloader_random_enable();
+      uint32_t random_word;
+      uint32_t passkey;
+      do {
+        random_word = esp_random();
+      } while (!mercury::passkeyFromRandomWord(random_word, passkey));
+      bootloader_random_disable();
+      the_mesh.setBLEPin(passkey);
+#else
       StdRNG rng;
       the_mesh.setBLEPin(rng.nextInt(100000, 999999)); // random pin each session
+#endif
     } else {
       the_mesh.setBLEPin(BLE_PIN_CODE); // otherwise static pin
     }
