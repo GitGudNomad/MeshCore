@@ -45,6 +45,15 @@ bool MercurySecurityCore::isSessionActive(uint32_t now_ms) const {
   return static_cast<uint32_t>(now_ms - _expires_at_ms) >= 0x80000000UL;
 }
 
+bool MercurySecurityCore::refreshAuthenticatedSession(uint32_t now_ms) {
+  if (!isSessionActive(now_ms)) {
+    return false;
+  }
+
+  _expires_at_ms = now_ms + MAX_SESSION_LIFETIME_MS;
+  return true;
+}
+
 MercurySecurityCore::AccessLevel MercurySecurityCore::accessLevel(uint32_t now_ms) const {
   return isSessionActive(now_ms) ? _level : AccessLevel::NONE;
 }
