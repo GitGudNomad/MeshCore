@@ -116,7 +116,7 @@ These are separate from LoRa payload encryption. Do not burn eFuses or enable ir
 ## 8. Initial code increment (session core)
 
 Added `src/helpers/mercury_security/MercurySecurityCore.*`:
-- bounded, wrap-safe session expiry (15-minute maximum);
+- bounded, wrap-safe session expiry (15-minute absolute maximum per authenticated BLE connection);
 - access levels for paired and administrator sessions;
 - strict, wrap-safe per-session sequence monotonicity;
 - explicit session clear/revocation.
@@ -143,7 +143,7 @@ The Mercury Companion BLE command path now has an explicit firmware session boun
 - `SerialBLEInterface::deviceConnected` becomes true only after the ESP32 BLE security authentication callback reports success.
 - The GATT RX characteristic requires encrypted MITM access (`ESP_GATT_PERM_WRITE_ENC_MITM`).
 - The Mercury build is BLE-only; Wi-Fi is compiled out, so the generic multi-interface serial manager cannot provide an unauthenticated alternate command path.
-- `MyMesh::checkSerialInterface()` creates or refreshes a short-lived PAIRED session only while the authenticated BLE transport remains connected, and clears it on disconnect.
+- `MyMesh::checkSerialInterface()` creates one PAIRED session after BLE authentication. The session has a 15-minute absolute lifetime and is not silently renewed by the main loop; expiry blocks further commands until the BLE connection is disconnected and authenticated again.
 - `MyMesh::handleCmdFrame()` rejects all app command frames without that active session.
 - Reboot, device BLE PIN changes, factory reset and remote CLI execution are disabled until a separate administrator authorisation flow exists.
 - BLE debug logging is disabled and guarded at compile time so the pairing passkey is not written to the debug log.
