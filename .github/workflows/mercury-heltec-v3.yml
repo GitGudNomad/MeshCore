@@ -56,6 +56,7 @@ jobs:
             .pio/build/Heltec_v3_companion_radio_ble_mercury/firmware.bin
             .pio/build/Heltec_v3_companion_radio_ble_mercury/firmware-merged.bin
             .pio/build/Heltec_v3_companion_radio_ble_mercury/SHA256SUMS.txt
-            .pio/build/Heltec_v3_companion_radio_ble_mercury/README-Mercury.txt
+            .pio/build/Heltec_v3_companion_radio_ble_mercury/README-Mercury-Security.txt
+            .pio/build/Heltec_v3_companion_radio_ble_mercury/README-Mercury-Boot-Animation.txt
           if-no-files-found: error
           retention-days: 30
