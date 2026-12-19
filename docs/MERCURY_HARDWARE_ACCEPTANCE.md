@@ -28,6 +28,7 @@ This checklist is required before treating the Mercury BLE firmware as field-rea
 - [ ] Confirm the companion GATT service and RX/TX characteristics are present.
 - [ ] Confirm notifications can be enabled after pairing.
 - [ ] Confirm an unpaired or unauthenticated client cannot write command frames.
+- [ ] Confirm a second simultaneous BLE central is rejected and cannot inject command frames.
 - [ ] Confirm a failed authentication closes the connection and discards queued frames.
 - [ ] Confirm disconnect revokes the active Mercury session.
 - [ ] Confirm the session expires after its absolute 15-minute lifetime and is not renewed by traffic.
