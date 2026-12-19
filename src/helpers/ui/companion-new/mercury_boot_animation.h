@@ -82,7 +82,7 @@ static inline void drawEarth(uint8_t progress) {
   if (!progress) return;
   // Earth's curved limb rises from below the display.
   const int cx=65, cy=91, rx=77, ry=45;
-  int rise=(int)(progress*26U/28U);
+  int rise=(int)(progress*9U/28U);
   for (int x=0;x<128;x++) {
     float q=((float)(x-cx)*(float)(x-cx))/((float)rx*rx);
     if (q>1.0f) continue;
@@ -177,7 +177,7 @@ static inline uint16_t render(DisplayDriver& display,uint32_t elapsed_ms) {
   uint8_t frame=(uint8_t)(elapsed_ms/kFrameIntervalMs);
   if (frame>=kFrameCount) frame=kFrameCount-1;
 
-  if (frame<=62) {
+  if (frame<=64) {
     drawScene(frame);
     if (frame>=57) dissolve((uint8_t)(frame-56));
     display.setColor(UIColor::corp_blue);
