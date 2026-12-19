@@ -380,10 +380,10 @@ public:
         display.setTextSize(1);
         display.setColor(UIColor::primary_txt);
         display.setTextSize(1);
-        snprintf(tmp, sizeof(tmp), "PRIVATE: %d", ((MsgPreviewScreen*)_task->msg_preview)->getPrivateUnread());
+        snprintf(tmp, sizeof(tmp), "PRIVATE: %d", _task->getPrivateUnreadCount());
         display.drawTextLeftAlign(0, 19, tmp);
         display.setColor(UIColor::secondary_txt);
-        snprintf(tmp, sizeof(tmp), "PUBLIC: %d", ((MsgPreviewScreen*)_task->msg_preview)->getPublicUnread());
+        snprintf(tmp, sizeof(tmp), "PUBLIC: %d", _task->getPublicUnreadCount());
         display.drawTextLeftAlign(0, 30, tmp);
         display.setColor(UIColor::secondary_txt);
         #ifdef BLE_PIN_CODE
@@ -785,19 +785,18 @@ public:
     public_unread = 0;
   }
 
-  int getPrivateUnread() const { return private_unread; }
-  int getPublicUnread() const { return public_unread; }
-
   void addPreview(uint8_t path_count, const char* from_name, const char* msg, bool is_private) {
     // The preview queue is bounded. If full, the oldest entry is overwritten;
     // remove its category from the counters before recording the new message.
     if (num_unread == MAX_UNREAD_MSGS) {
+      _task->adjustUnreadCounts(unread[(head + 1) % MAX_UNREAD_MSGS].is_private, -1);
       if (unread[(head + 1) % MAX_UNREAD_MSGS].is_private) private_unread--;
       else public_unread--;
     } else {
       num_unread++;
     }
     head = (head + 1) % MAX_UNREAD_MSGS;
+    _task->adjustUnreadCounts(is_private, 1);
     if (is_private) private_unread++;
     else public_unread++;
 
@@ -852,6 +851,7 @@ public:
 
   bool handleInput(char c) override {
     if (c == KEY_NEXT || c == KEY_RIGHT) {
+      _task->adjustUnreadCounts(unread[head].is_private, -1);
       if (unread[head].is_private) private_unread--;
       else public_unread--;
       head = (head + MAX_UNREAD_MSGS - 1) % MAX_UNREAD_MSGS;
@@ -865,6 +865,7 @@ public:
       num_unread = 0;  // clear unread queue
       private_unread = 0;
       public_unread = 0;
+      _task->clearUnreadCounts();
       _task->gotoHomeScreen();
       return true;
     }
