@@ -41,7 +41,8 @@ This checklist is required before treating the Mercury BLE firmware as field-rea
 
 - [ ] Complete the read-only Companion Protocol handshake.
 - [ ] Read self information, device information, battery/storage, channels and contacts.
-- [ ] Confirm no channel secret or private identity key is returned by the app.
+- [ ] Confirm the app does not display or log channel secrets. Standard `CMD_GET_CHANNEL` still sends the 16-byte channel secret to the authenticated PAIRED client over the encrypted BLE link; the paired phone must be treated as trusted with those channel keys.
+- [ ] Confirm private identity key export remains disabled in the firmware.
 - [ ] Confirm LoRa radio configuration and standard MeshCore routing remain unchanged.
 - [ ] Confirm the second Heltec device can still be used with the normal MeshCore firmware.
 
