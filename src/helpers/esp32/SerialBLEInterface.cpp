@@ -109,6 +109,16 @@ void SerialBLEInterface::onConnect(BLEServer* pServer) {
 }
 
 void SerialBLEInterface::onConnect(BLEServer* pServer, esp_ble_gatts_cb_param_t *param) {
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  // The companion transport maintains one authenticated connection context.
+  // Reject any additional central rather than allowing its connection ID or
+  // authentication callback to interfere with the active peer.
+  if (pServer->getConnectedCount() > 1) {
+    BLE_DEBUG_PRINTLN("Rejecting additional BLE central, conn_id=%d", param->connect.conn_id);
+    pServer->disconnect(param->connect.conn_id);
+    return;
+  }
+#endif
   // A new link is untrusted until its authentication callback completes.
   deviceConnected = false;
   xQueueReset(recv_queue);
@@ -132,6 +142,14 @@ void SerialBLEInterface::onDisconnect(BLEServer* pServer) {
 // -------- BLECharacteristicCallbacks methods
 
 void SerialBLEInterface::onWrite(BLECharacteristic* pCharacteristic, esp_ble_gatts_cb_param_t* param) {
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  // Defence in depth: only accept writes from the connection whose successful
+  // pairing callback opened this transport. GATT permissions also enforce
+  // encrypted MITM access, but must not be the sole queue-admission check.
+  if (!deviceConnected || param->write.conn_id != last_conn_id) {
+    return;
+  }
+#endif
   uint8_t* rxValue = pCharacteristic->getData();
   int len = pCharacteristic->getLength();
 
