@@ -1069,7 +1069,10 @@ void MyMesh::handleCmdFrame(size_t len) {
 #ifdef MERCURY_SECURITY_CORE_ENABLED
   // The BLE interface reports connected only after its ESP32 security callback
   // confirms encrypted MITM authentication. The Mercury target is BLE-only.
-  if (!_serial || !_serial->isConnected() ||
+  if (!_serial) {
+    return;
+  }
+  if (!_serial->isConnected() ||
       !_mercury_security.isSessionActive(millis())) {
     writeDisabledFrame();
     return;
