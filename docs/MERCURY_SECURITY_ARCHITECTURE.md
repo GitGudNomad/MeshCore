@@ -134,3 +134,17 @@ The Mercury-specific Heltec BLE environment:
 ## 9. Verification status
 
 A standalone C++17 compile and logic smoke-test passed using the same session-core implementation. This is not a substitute for the repository's PlatformIO/GTest run or a full Heltec firmware build. GitHub Actions has been configured to run both checks on this branch, but no workflow run is visible yet. No firmware has been flashed to hardware.
+
+
+## 10. BLE session enforcement
+
+The Mercury Companion BLE command path now has an explicit firmware session boundary:
+- `SerialBLEInterface::deviceConnected` becomes true only after the ESP32 BLE security authentication callback reports success.
+- The GATT RX characteristic requires encrypted MITM access (`ESP_GATT_PERM_WRITE_ENC_MITM`).
+- The Mercury build is BLE-only; Wi-Fi is compiled out, so the generic multi-interface serial manager cannot provide an unauthenticated alternate command path.
+- `MyMesh::checkSerialInterface()` creates or refreshes a short-lived PAIRED session only while the authenticated BLE transport remains connected, and clears it on disconnect.
+- `MyMesh::handleCmdFrame()` rejects all app command frames without that active session.
+- Reboot, device BLE PIN changes, factory reset and remote CLI execution are disabled until a separate administrator authorisation flow exists.
+- BLE debug logging is disabled and guarded at compile time so the pairing passkey is not written to the debug log.
+
+This is transport-authenticated access control, not yet independent app-level public-key authentication. The session's sequence/replay API is implemented and tested, but the legacy MeshCore command frame format has no per-command authenticated sequence envelope; that protocol extension is a later increment. Standard MeshCore LoRa routing remains unchanged.
