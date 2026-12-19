@@ -14,6 +14,11 @@ public:
   virtual bool isEnabled() const = 0;
 
   virtual bool isConnected() const = 0;
+
+  // Transport generation changes whenever its connection lifecycle changes.
+  // Non-BLE transports may leave the default value; Mercury BLE overrides it.
+  virtual uint32_t connectionGeneration() const { return 0; }
+
   virtual void loop() {};
 
   virtual bool isWriteBusy() const = 0;
