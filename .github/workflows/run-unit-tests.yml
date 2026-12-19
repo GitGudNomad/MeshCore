@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - master
+      - feature/mercury-security-core
   pull_request:
   workflow_dispatch:
 
