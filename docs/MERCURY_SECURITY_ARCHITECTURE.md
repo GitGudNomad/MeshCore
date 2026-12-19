@@ -123,7 +123,7 @@ Added `src/helpers/mercury_security/MercurySecurityCore.*`:
 
 The class does not implement cryptographic authentication by itself. Its `establishAuthenticatedSession()` entry point must only be called after a vetted authentication exchange (or a transport-authentication state that has been verified by the firmware). It is intentionally not yet wired to grant access to the existing MeshCore command stream.
 
-Eight native tests cover empty state, invalid session parameters, expiry, access levels, duplicate/out-of-order commands, sequence rollover, revocation and millis() rollover.
+Nine native tests cover empty state, invalid session parameters, expiry, access levels, duplicate/out-of-order commands, sequence rollover, revocation and millis() rollover.
 
 The Mercury-specific Heltec BLE environment:
 - compiles the new component;
