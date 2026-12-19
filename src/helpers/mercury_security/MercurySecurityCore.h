@@ -33,6 +33,7 @@ public:
                                      uint32_t lifetime_ms);
 
   bool isSessionActive(uint32_t now_ms) const;
+  bool refreshAuthenticatedSession(uint32_t now_ms);
   AccessLevel accessLevel(uint32_t now_ms) const;
 
   /**
