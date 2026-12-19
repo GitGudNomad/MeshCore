@@ -6,6 +6,13 @@
 #endif
 #include <Mesh.h>
 
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  #include <helpers/mercury_security/MercurySecurityCore.h>
+  #if defined(ENABLE_PRIVATE_KEY_IMPORT) || defined(ENABLE_PRIVATE_KEY_EXPORT)
+    #error "Mercury firmware must disable private-key import and export"
+  #endif
+#endif
+
 #define CMD_APP_START                 1
 #define CMD_SEND_TXT_MSG              2
 #define CMD_SEND_CHANNEL_TXT_MSG      3
