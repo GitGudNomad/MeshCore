@@ -47,6 +47,7 @@ jobs:
           sha256sum "$BUILD_DIR/firmware.bin" "$BUILD_DIR/firmware-merged.bin" > "$BUILD_DIR/SHA256SUMS.txt"
           cp docs/MERCURY_SECURITY_ARCHITECTURE.md "$BUILD_DIR/README-Mercury-Security.txt"
           cp docs/project-mercury-boot-animation.md "$BUILD_DIR/README-Mercury-Boot-Animation.txt"
+          cp docs/MERCURY_HARDWARE_ACCEPTANCE.md "$BUILD_DIR/README-Mercury-Hardware-Acceptance.txt"
 
       - name: Upload flashable firmware package
         uses: actions/upload-artifact@v4
@@ -58,5 +59,6 @@ jobs:
             .pio/build/Heltec_v3_companion_radio_ble_mercury/SHA256SUMS.txt
             .pio/build/Heltec_v3_companion_radio_ble_mercury/README-Mercury-Security.txt
             .pio/build/Heltec_v3_companion_radio_ble_mercury/README-Mercury-Boot-Animation.txt
+            .pio/build/Heltec_v3_companion_radio_ble_mercury/README-Mercury-Hardware-Acceptance.txt
           if-no-files-found: error
           retention-days: 30
