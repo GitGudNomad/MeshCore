@@ -11,8 +11,8 @@ Project Mercury is a working project codename, not the final application or prod
 1. Frames 0–11: starfield reveals; distant planet and crescent moon establish depth.
 2. Frames 12–28: Earth's curved horizon rises into view with monochrome stipple, surface texture and stylised landmasses.
 3. Frames 29–56: a distinct spacecraft crosses the scene. It has a pointed nose, fuselage, cockpit, fins and animated engine exhaust. It is not the Mercury winged-foot emblem.
-4. Frames 53–62: exhaust particles linger and the scene dissolves using an ordered Bayer pattern.
-5. Frames 63–72: clean black pause between the space scene and the title.
+4. Frames 53–56: exhaust particles linger after the rocket leaves. Frames 57–64: the complete scene dissolves using an ordered Bayer pattern.
+5. Frames 65–72: clean black pause between the space scene and the title.
 6. Frames 73–91: the MERCURY wordmark appears as a separate title card, holds, then cuts away.
 7. Frames 92–95: black handoff before the normal firmware interface.
 
