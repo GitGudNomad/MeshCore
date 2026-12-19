@@ -63,8 +63,6 @@ class UITask : public AbstractUITask {
   char _alert[80];
   unsigned long _alert_expiry;
   int _msgcount;
-  int _private_unread = 0;
-  int _public_unread = 0;
   unsigned long ui_started_at, next_batt_chck;
   unsigned long next_backlight_btn_check = 0;
   unsigned long _backlight_off = 0;
@@ -114,15 +112,6 @@ public:
   void gotoHomeScreen() { setCurrScreen(home); }
   void showAlert(const char* text, int duration_millis);
   int  getMsgCount() const { return _msgcount; }
-  int getPrivateUnreadCount() const { return _private_unread; }
-  int getPublicUnreadCount() const { return _public_unread; }
-  void adjustUnreadCounts(bool is_private, int delta) {
-    if (is_private) _private_unread += delta;
-    else _public_unread += delta;
-    if (_private_unread < 0) _private_unread = 0;
-    if (_public_unread < 0) _public_unread = 0;
-  }
-  void clearUnreadCounts() { _private_unread = 0; _public_unread = 0; }
   bool hasDisplay() const { return _display != NULL; }
   bool isButtonPressed() const;
 #if UI_HAS_JOYSTICK
