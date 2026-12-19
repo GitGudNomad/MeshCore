@@ -149,3 +149,15 @@ The Mercury Companion BLE command path now has an explicit firmware session boun
 - BLE debug logging is disabled and guarded at compile time so the pairing passkey is not written to the debug log.
 
 This is transport-authenticated access control, not yet independent app-level public-key authentication. The session's sequence/replay API is implemented and tested, but the legacy MeshCore command frame format has no per-command authenticated sequence envelope; that protocol extension is a later increment. Standard MeshCore LoRa routing remains unchanged.
+
+## 11. Verified limitations before cryptographic identity work
+
+The following limitations are explicit and must not be described as completed security features:
+
+- The existing MeshCore LocalIdentity private key is written by IdentityStore into the ESP32 filesystem as ordinary key bytes. The current Mercury build does not enable filesystem encryption or ESP32 flash encryption. Disabling the companion key-export command prevents that protocol route; it does **not** encrypt the key at rest or protect it from someone with physical flash access.
+- BLE Secure Connections with MITM and bonding protects the BLE link and allows the operating system to retain a bonded peer. This is not yet a Mercury application-level client identity, a reviewed trusted-device allowlist, or a signed challenge-response protocol.
+- MercurySecurityCore provides session state and sequence-number logic, but the legacy MeshCore companion frame format does not carry an authenticated sequence/MAC envelope. Its replay API is not yet applied to each command.
+- The current 15-minute session is an absolute limit for a single authenticated BLE connection. It is not silently renewed by the firmware loop; after expiry, commands remain blocked until the BLE link is disconnected and authenticated again.
+- Secure Boot, flash encryption, key-block provisioning and irreversible eFuse settings remain disabled.
+
+Before implementing a dedicated Mercury device identity, define a separate key purpose and lifecycle rather than reusing the MeshCore network identity as an authentication key. The app and firmware must share a versioned handshake, canonical message encoding, signature verification, freshness/replay rules, revocation behaviour and failure recovery. Build and test both sides together before enabling privileged commands.
