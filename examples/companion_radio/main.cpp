@@ -189,6 +189,11 @@ void setup() {
   the_mesh.begin();
 #elif defined(ESP32)
   SPIFFS.begin(true);
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  // Keep the ESP32-S3 entropy source active while a new mesh identity and
+  // the per-boot BLE passkey are generated.
+  bootloader_random_enable();
+#endif
   store.begin();
   the_mesh.begin();
 #else
@@ -200,9 +205,6 @@ void setup() {
 #ifdef DISPLAY_CLASS
     if (disp != NULL && BLE_PIN_CODE == 123456) {
 #ifdef MERCURY_SECURITY_CORE_ENABLED
-      // Enable the ESP32-S3 entropy source before BLE starts. The bootloader
-      // entropy source is not guaranteed to remain enabled after app startup.
-      bootloader_random_enable();
       uint32_t random_word;
       uint32_t passkey;
       do {
@@ -225,6 +227,11 @@ void setup() {
   }
 #else
   the_mesh.setBLEPin(0);
+#endif
+
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  // Hand the entropy source back before BLE starts and sensors begin sampling.
+  bootloader_random_disable();
 #endif
 
 // add bluetooth interface
