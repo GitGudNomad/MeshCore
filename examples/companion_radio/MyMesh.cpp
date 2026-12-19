@@ -1079,7 +1079,9 @@ void MyMesh::handleCmdFrame(size_t len) {
   }
 #endif
 #ifdef MERCURY_SECURITY_CORE_ENABLED
-  if (mercuryCommandRequiresAdmin(cmd_frame[0])) {
+  if (mercuryCommandRequiresAdmin(cmd_frame[0]) &&
+      static_cast<uint8_t>(_mercury_security.accessLevel(millis())) <
+          static_cast<uint8_t>(MercurySecurityCore::AccessLevel::ADMIN)) {
     writeDisabledFrame();
     return;
   }
