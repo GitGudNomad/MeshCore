@@ -164,6 +164,6 @@ Before implementing a dedicated Mercury device identity, define a separate key p
 
 ## 12. BLE passkey entropy
 
-For the Mercury Heltec V3 target, the six-digit BLE pairing passkey is generated from ESP32-S3 hardware RNG output. The temporary ESP-IDF bootloader entropy source is enabled while the passkey is drawn and disabled immediately afterwards, before BLE startup. A rejection-sampling mapper avoids modulo bias when mapping a 32-bit random word into the six-digit range. Native tests cover the mapping boundaries and rejected tail values.
+For the Mercury Heltec V3 target, both a newly-created MeshCore network identity seed and the six-digit BLE pairing passkey are generated from ESP32-S3 hardware RNG output. The temporary ESP-IDF bootloader entropy source is enabled before identity loading/creation and remains enabled until the passkey has been drawn; it is disabled once, immediately before BLE startup and sensor initialisation. A rejection-sampling mapper avoids modulo bias when mapping a 32-bit random word into the six-digit range. Native tests cover the mapping boundaries and rejected tail values.
 
 The passkey is shown by the existing Heltec display/UI. This change does not replace BLE Secure Connections, MITM pairing or bonding; it strengthens the random source used for the displayed passkey. Hardware validation must still confirm the passkey is visible and the phone can pair successfully.
