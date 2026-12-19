@@ -106,6 +106,10 @@ static bool mercuryCommandRequiresAdmin(uint8_t command) {
     case CMD_SET_AUTOADD_CONFIG:
     case CMD_SEND_CONTROL_DATA:
     case CMD_SEND_RAW_PACKET:
+    case CMD_SEND_RAW_DATA:
+    case CMD_SIGN_START:
+    case CMD_SIGN_DATA:
+    case CMD_SIGN_FINISH:
       return true;
     default:
       return false;
