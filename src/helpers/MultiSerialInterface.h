@@ -131,6 +131,20 @@ public:
     return false;
   }
 
+  // Expose the generation for the currently connected transport.
+  // Mercury's security target is BLE-only, so this identifies its one peer.
+  uint32_t connectionGeneration() const override {
+    if(!_enabled){
+      return 0;
+    }
+    for(auto iface : _interfaces){
+      if(iface.instance && iface.instance->isConnected()) {
+        return iface.instance->connectionGeneration();
+      }
+    }
+    return 0;
+  }
+
   // loop all interfaces
   void loop() override {
     for(auto iface : _interfaces){
