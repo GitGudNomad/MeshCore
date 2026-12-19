@@ -154,6 +154,7 @@ The Mercury Companion BLE command path now has an explicit firmware session boun
 - The GATT RX characteristic requires encrypted MITM access (`ESP_GATT_PERM_WRITE_ENC_MITM`).
 - The Mercury build is BLE-only; Wi-Fi is compiled out, so the generic multi-interface serial manager cannot provide an unauthenticated alternate command path.
 - `MyMesh::checkSerialInterface()` creates one PAIRED session after BLE authentication. The session has a 15-minute absolute lifetime and is not silently renewed by the main loop; expiry blocks further commands until the BLE connection is disconnected and authenticated again.
+- BLE connection-generation changes are forwarded through `MultiSerialInterface`; a rapid disconnect/reconnect therefore revokes the old session even if the main loop does not observe the brief disconnected state. The BLE transport rejects a second simultaneous central and only queues writes from the authenticated connection ID.
 - `MyMesh::handleCmdFrame()` rejects all app command frames without that active session.
 - Reboot, device BLE PIN changes, factory reset and remote CLI execution are disabled until a separate administrator authorisation flow exists.
 - BLE debug logging is disabled and guarded at compile time so the pairing passkey is not written to the debug log.
