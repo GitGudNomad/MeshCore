@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include "helpers/mercury_security/MercurySecurityCore.h"
+#include "helpers/mercury_security/MercuryPasskey.h"
 
 TEST(MercurySecurityCore, StartsWithoutAnActiveSession) {
   MercurySecurityCore security;
@@ -98,6 +99,43 @@ TEST(MercurySecurityCore, HandlesMillisRollover) {
 
   EXPECT_TRUE(security.isSessionActive(start + 499));
   EXPECT_FALSE(security.isSessionActive(start + 500));
+}
+
+
+TEST(MercuryPasskey, MapsSixDigitBoundariesUniformly) {
+  uint32_t passkey = 0;
+
+  ASSERT_TRUE(mercury::passkeyFromRandomWord(0, passkey));
+  EXPECT_EQ(100000UL, passkey);
+
+  ASSERT_TRUE(mercury::passkeyFromRandomWord(899999UL, passkey));
+  EXPECT_EQ(999999UL, passkey);
+
+  ASSERT_TRUE(mercury::passkeyFromRandomWord(900000UL, passkey));
+  EXPECT_EQ(100000UL, passkey);
+}
+
+TEST(MercuryPasskey, RejectsModuloBiasTail) {
+  uint32_t passkey = 0;
+  const uint64_t sample_space = 0x100000000ULL;
+  const uint64_t usable_space =
+      (sample_space / mercury::BLE_PASSKEY_RANGE) * mercury::BLE_PASSKEY_RANGE;
+
+  ASSERT_LT(usable_space, sample_space);
+  EXPECT_FALSE(mercury::passkeyFromRandomWord(
+      static_cast<uint32_t>(usable_space), passkey));
+  EXPECT_FALSE(mercury::passkeyFromRandomWord(0xFFFFFFFFUL, passkey));
+}
+
+TEST(MercuryPasskey, AllAcceptedWordsProduceSixDigitPasskeys) {
+  const uint32_t samples[] = {1, 123456, 899998, 900000, 123456789, 3000000000UL};
+  for (uint32_t sample : samples) {
+    uint32_t passkey = 0;
+    if (mercury::passkeyFromRandomWord(sample, passkey)) {
+      EXPECT_GE(passkey, 100000UL);
+      EXPECT_LE(passkey, 999999UL);
+    }
+  }
 }
 
 int main(int argc, char** argv) {
