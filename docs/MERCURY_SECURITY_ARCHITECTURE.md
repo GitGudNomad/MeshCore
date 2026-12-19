@@ -156,6 +156,7 @@ The Mercury Companion BLE command path now has an explicit firmware session boun
 - `MyMesh::checkSerialInterface()` creates one PAIRED session after BLE authentication. The session has a 15-minute absolute lifetime and is not silently renewed by the main loop; expiry blocks further commands until the BLE connection is disconnected and authenticated again.
 - BLE connection-generation changes are forwarded through `MultiSerialInterface`; a rapid disconnect/reconnect therefore revokes the old session even if the main loop does not observe the brief disconnected state. The BLE transport rejects a second simultaneous central and only queues writes from the authenticated connection ID.
 - `MyMesh::handleCmdFrame()` rejects all app command frames without that active session.
+- For MeshCore protocol compatibility, `CMD_GET_CHANNEL` returns the channel name and its 16-byte channel secret to an authenticated PAIRED client. This is protected by the encrypted, MITM-authenticated BLE link; pairing therefore grants the phone access to those channel keys. The firmware does not silently redact this field and break the standard channel-read response.
 - Reboot, device BLE PIN changes, factory reset and remote CLI execution are disabled until a separate administrator authorisation flow exists.
 - BLE debug logging is disabled and guarded at compile time so the pairing passkey is not written to the debug log.
 
