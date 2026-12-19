@@ -1,4 +1,4 @@
-# Project Mercury firmware — Heltec V3 winged-foot boot animation
+# Project Mercury firmware — cinematic Heltec V3 OLED boot animation
 
 Project Mercury is a working project codename, not the final application or product name.
 
@@ -7,19 +7,25 @@ Project Mercury is a working project codename, not the final application or prod
 - Build profile: `Heltec_v3_companion_radio_ble_mercury`, inheriting the existing BLE companion-radio environment.
 
 ## Animation
-30 frames at 100 ms per frame:
-1. Frames 0–7: globe circumference, meridian and latitude lines assemble.
-2. Frames 8–16: winged sandal enters from the right with cubic easing.
-3. Frames 17–21: emblem holds.
-4. Frames 22–29: ordered Bayer-matrix pixel dissolve.
+96 frames at 100 ms per frame (9.6 seconds), followed by a short handoff to the normal firmware UI:
+1. Frames 0–11: starfield reveals; distant planet and crescent moon establish depth.
+2. Frames 12–28: Earth's curved horizon rises into view with monochrome stipple, surface texture and stylised landmasses.
+3. Frames 29–56: a distinct spacecraft crosses the scene. It has a pointed nose, fuselage, cockpit, fins and animated engine exhaust. It is not the Mercury winged-foot emblem.
+4. Frames 53–62: exhaust particles linger and the scene dissolves using an ordered Bayer pattern.
+5. Frames 63–72: clean black pause between the space scene and the title.
+6. Frames 73–91: the MERCURY wordmark appears as a separate title card, holds, then cuts away.
+7. Frames 92–95: black handoff before the normal firmware interface.
 
-The OLED is 1-bit monochrome. The final transition removes pixels in a controlled spatial pattern; it does not simulate unsupported greyscale.
+## Display constraints
+- The target OLED is 1-bit monochrome. All apparent shading is pixel stipple/dithering; no greyscale or colour is claimed.
+- Animation artwork is authored for the native 128x64 resolution.
+- A static 1 KiB framebuffer is used. No dynamic frame allocation.
+- Bitmap data is MSB-first, matching the SSD1306 adapter's Adafruit_GFX drawBitmap call.
+- Rendering uses the existing DisplayDriver and does not alter radio/network logic.
 
 ## Compatibility boundaries
 - Animation is compiled only when `MERCURY_BOOT_ANIMATION` is defined.
 - Standard MeshCore builds retain the original splash.
-- Uses the existing DisplayDriver interface and a static 1 KiB framebuffer.
-- Bitmap data is MSB-first, matching the SSD1306 adapter's Adafruit_GFX drawBitmap call.
 - No radio, packet, routing, cryptography, contact, message, BLE companion protocol or home-screen code is intentionally modified.
 
 ## Build
@@ -31,9 +37,9 @@ This is build-only. Do not flash a working module until the complete build succe
 
 ## Hardware acceptance checklist
 - [ ] Full PlatformIO build succeeds.
-- [ ] OLED orientation and emblem legibility verified on the exact Heltec revision.
-- [ ] Animation completes and BLE starts normally.
-- [ ] Android pairing and reconnection work.
+- [ ] OLED orientation, rocket legibility and title-card alignment verified on the exact Heltec revision.
+- [ ] Full 9.6-second animation completes without stutter or watchdog resets.
+- [ ] BLE starts normally and Android pairing/reconnection work.
 - [ ] Private messaging, adverts, contacts and home-screen controls work.
 - [ ] Standard MeshCore build remains unchanged and buildable.
 - [ ] Restart and low-battery boot paths are reliable.
