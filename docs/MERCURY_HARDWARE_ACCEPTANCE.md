@@ -1,0 +1,48 @@
+# Project Mercury — Heltec V3 hardware acceptance checklist
+
+This checklist is required before treating the Mercury BLE firmware as field-ready. Passing a compiler build is not a substitute for testing on the actual Heltec V3 hardware.
+
+## Before flashing
+
+- [ ] Confirm the exact board revision and flash size match the Heltec V3 target.
+- [ ] Keep the second Heltec device untouched as a known-good fallback.
+- [ ] Save the current firmware image and note the current MeshCore settings.
+- [ ] Confirm the merged firmware image and SHA-256 manifest came from the same successful CI run and commit.
+- [ ] Do not enable Secure Boot, flash encryption or burn eFuses during this test.
+- [ ] Do not transmit LoRa packets until the region, frequency, bandwidth, spreading factor, power and duty-cycle configuration has been checked for the intended operating location.
+
+## First boot
+
+- [ ] Flash only the test device.
+- [ ] Confirm the board boots without a reset loop.
+- [ ] Confirm the existing Project Mercury boot animation completes.
+- [ ] Confirm the OLED displays the fresh six-digit BLE pairing PIN.
+- [ ] Confirm the BLE advertising name is visible.
+- [ ] Confirm no pairing PIN is emitted on the serial/debug log.
+- [ ] Confirm a missing display fails closed and does not start BLE pairing.
+
+## BLE pairing and access control
+
+- [ ] Pair from one Android test handset using the PIN shown on the device.
+- [ ] Confirm Secure Connections, MITM protection and bonding are negotiated.
+- [ ] Confirm the companion GATT service and RX/TX characteristics are present.
+- [ ] Confirm notifications can be enabled after pairing.
+- [ ] Confirm an unpaired or unauthenticated client cannot write command frames.
+- [ ] Confirm a failed authentication closes the connection and discards queued frames.
+- [ ] Confirm disconnect revokes the active Mercury session.
+- [ ] Confirm the session expires after its absolute 15-minute lifetime and is not renewed by traffic.
+- [ ] Confirm the legacy device-info response retains its packet layout but returns zero in the BLE PIN field.
+- [ ] Confirm private-key import/export, Wi-Fi and BLE debug logging are absent from the Mercury build.
+- [ ] Confirm administrator-only commands are rejected for a PAIRED session.
+
+## MeshCore compatibility
+
+- [ ] Complete the read-only Companion Protocol handshake.
+- [ ] Read self information, device information, battery/storage, channels and contacts.
+- [ ] Confirm no channel secret or private identity key is returned by the app.
+- [ ] Confirm LoRa radio configuration and standard MeshCore routing remain unchanged.
+- [ ] Confirm the second Heltec device can still be used with the normal MeshCore firmware.
+
+## Release decision
+
+Do not mark the firmware production-ready until every applicable item above has been tested and recorded. Any failed item must be fixed and retested. This checklist does not claim that flash-resident MeshCore identity private keys are encrypted; hardware-backed key-at-rest protection is a separate, later provisioning milestone.
