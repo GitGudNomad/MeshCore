@@ -95,6 +95,7 @@ These are separate from LoRa payload encryption. Do not burn eFuses or enable ir
 ## 6. Immediate audit findings
 
 - The Heltec V3 variant is based on `esp32-s3-devkitc-1` and the SX1262 radio.
+- The initial Mercury security target is BLE-only: it explicitly undefines the inherited Wi-Fi interface, and a compile-time check rejects accidental re-enabling. This avoids leaving an alternate network interface outside the first security boundary.
 - The ESP32 BLE transport is implemented in `src/helpers/esp32/SerialBLEInterface.*`. It configures encrypted/MITM BLE security and a passkey, but the BLE link-security callback is not a substitute for application command authorization. The RX callback copies received frames into a queue; it does not authenticate Mercury command semantics.
 - Companion command dispatch occurs in `examples/companion_radio/MyMesh.cpp` (`MyMesh::checkSerialInterface()` -> `handleCmdFrame()`). This is the correct enforcement boundary for firmware-side command authorization because commands arriving over the serial abstraction are handled here, independent of the phone UI.
 - `CMD_EXPORT_PRIVATE_KEY` and `CMD_IMPORT_PRIVATE_KEY` are explicitly guarded by `ENABLE_PRIVATE_KEY_EXPORT` and `ENABLE_PRIVATE_KEY_IMPORT`; when the macros are disabled the firmware returns `RESP_CODE_DISABLED`. The shared `arduino_base` flags currently enable both, so the Mercury-specific environment must override them and verify the preprocessor configuration.
@@ -110,3 +111,26 @@ These are separate from LoRa payload encryption. Do not burn eFuses or enable ir
 - Current packet-size limits and raw-custom forwarding behaviour verified.
 - Clean build recorded before security code is introduced.
 - No device flashed and no irreversible hardware security settings changed.
+
+
+## 8. Initial code increment (session core)
+
+Added `src/helpers/mercury_security/MercurySecurityCore.*`:
+- bounded, wrap-safe session expiry (15-minute maximum);
+- access levels for paired and administrator sessions;
+- strict, wrap-safe per-session sequence monotonicity;
+- explicit session clear/revocation.
+
+The class does not implement cryptographic authentication by itself. Its `establishAuthenticatedSession()` entry point must only be called after a vetted authentication exchange (or a transport-authentication state that has been verified by the firmware). It is intentionally not yet wired to grant access to the existing MeshCore command stream.
+
+Eight native tests cover empty state, invalid session parameters, expiry, access levels, duplicate/out-of-order commands, sequence rollover, revocation and millis() rollover.
+
+The Mercury-specific Heltec BLE environment:
+- compiles the new component;
+- undefines private-key import and export;
+- disables the Wi-Fi serial interface for this initial BLE-only security target;
+- has compile-time guards against accidentally re-enabling either exposure.
+
+## 9. Verification status
+
+A standalone C++17 compile and logic smoke-test passed using the same session-core implementation. This is not a substitute for the repository's PlatformIO/GTest run or a full Heltec firmware build. GitHub Actions has been configured to run both checks on this branch, but no workflow run is visible yet. No firmware has been flashed to hardware.
