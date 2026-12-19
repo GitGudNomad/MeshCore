@@ -235,6 +235,7 @@ private:
 #ifdef MERCURY_SECURITY_CORE_ENABLED
   MercurySecurityCore _mercury_security;
   bool _mercury_transport_authenticated = false;
+  uint32_t _mercury_connection_generation = 0;
 #endif
 
   bool _iter_started;
