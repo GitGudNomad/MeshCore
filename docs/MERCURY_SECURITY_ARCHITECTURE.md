@@ -1,0 +1,109 @@
+# Project Mercury Security Core — Architecture and Implementation Plan
+
+Status: design baseline; no device firmware has been changed or flashed by this document.
+Target: Heltec WiFi LoRa 32 V3.4 (ESP32-S3 + SX1262), MeshCore Companion BLE.
+Working branch: `feature/mercury-security-core`
+
+## 1. Goals
+
+- Preserve MeshCore packet routing, radio operation, standard adverts, and compatibility with ordinary MeshCore nodes.
+- Add a firmware-enforced security boundary for Mercury-specific functions.
+- Treat the mobile application as an untrusted client: the firmware independently authenticates privileged requests.
+- Keep the security implementation modular and compile-time selectable.
+- Do not change upstream MeshCore behaviour for devices/builds that do not enable Mercury security.
+
+## 2. Security boundaries
+
+### A. Local device control (BLE/USB)
+
+A phone connection is not proof of authorisation. Mercury-capable firmware will use a challenge-response session before accepting privileged Mercury commands. The device will:
+- issue a fresh unpredictable challenge;
+- authenticate the paired client using a vetted cryptographic protocol;
+- derive fresh session keys;
+- authenticate each protected command and bind it to the session, command type, and sequence number;
+- reject invalid MACs, stale sequence numbers, expired sessions, and unknown command identifiers.
+
+The first implementation must be additive. Existing MeshCore companion commands and normal third-party client access must not silently change. Mercury-only operations are gated first; a later explicit secure-only policy can require authenticated sessions for broader device administration.
+
+### B. Mercury data over LoRa
+
+Mercury application payloads should be carried as opaque, authenticated ciphertext using MeshCore's custom raw payload facility (`PAYLOAD_TYPE_RAW_CUSTOM`) after confirming the current packet-size and routing constraints. Intermediate MeshCore nodes should only need to route the packet; they do not need Mercury keys.
+
+Ordinary MeshCore packet types remain unchanged. Ordinary MeshCore nodes will route the packet but will not understand or display Mercury-specific content.
+
+### C. Device and firmware integrity
+
+ESP32-S3 hardware capabilities can support a later production-hardening stage:
+- Secure Boot V2, after a tested signing and recovery process exists;
+- flash encryption, after key provisioning and recovery procedures are proven;
+- production key storage and debug/logging lockdown.
+
+These are separate from LoRa payload encryption. Do not burn eFuses or enable irreversible security settings during development.
+
+## 3. Cryptographic design rules
+
+- Do not invent cryptographic algorithms, combine primitives manually, or use a static BLE PIN as the security protocol.
+- Use vetted ESP32/ESP-IDF mbedTLS primitives available in the selected PlatformIO framework; confirm exact API and algorithm support before implementation.
+- Use authenticated encryption (AEAD) for message confidentiality and integrity.
+- Use fresh random challenges and session keys; use unique nonces per key.
+- Include protocol version, sender/device identity, message type, and sequence number in authenticated data.
+- Implement replay protection with bounded counters/windows and safe persistence behaviour across reboot.
+- A device identifier (including the ESP32 MAC address) is public identity metadata, never a secret.
+- Never log private keys, session keys, plaintext sensitive payloads, or authentication material.
+- Key import/export must be disabled in the Mercury production build unless a reviewed recovery workflow explicitly requires it.
+
+## 4. Staged implementation
+
+### Stage 0 — Baseline and audit (current)
+1. Pin the exact upstream base and the existing Mercury animation branch.
+2. Identify the Companion BLE command parser, connection lifecycle, key import/export handlers, packet creation path, and current crypto APIs.
+3. Record a clean PlatformIO build result for the exact Heltec Companion BLE environment.
+4. Do not flash either working radio.
+
+### Stage 1 — Firmware security framework
+1. Add isolated `src/helpers/mercury_security/` interfaces.
+2. Add a compile-time feature flag that is off for all standard MeshCore builds.
+3. Add deterministic native tests for framing, sequence validation, session state transitions, and rejection paths.
+4. Add a Mercury-specific command gate without changing standard packet routing.
+
+### Stage 2 — Authenticated pairing and commands
+1. Implement challenge-response pairing with vetted cryptographic primitives.
+2. Derive session keys and authenticate protected commands.
+3. Add timeout, disconnect cleanup, replay protection, and credential revocation.
+4. Integrate only with Mercury-specific privileged commands initially.
+
+### Stage 3 — Mercury encrypted LoRa payloads
+1. Define a versioned, bounded payload envelope.
+2. Encrypt/authenticate end-to-end before passing it to MeshCore's raw custom packet path.
+3. Add interoperability tests showing ordinary MeshCore nodes can forward the packet unchanged.
+4. Test MTU, fragmentation, routing, loss, and replay behaviour.
+
+### Stage 4 — Production hardening
+1. Remove private-key import/export from the production Mercury build.
+2. Establish signed firmware release and recovery procedures.
+3. Validate Secure Boot and flash encryption on spare hardware.
+4. Only then consider irreversible eFuse configuration.
+
+## 5. Compatibility and safety constraints
+
+- No changes to standard MeshCore packet formats or routing semantics.
+- No global security changes to standard MeshCore builds.
+- Mercury-specific functionality is explicitly versioned and capability-negotiated.
+- Unknown Mercury command versions fail closed; ordinary MeshCore traffic continues normally.
+- Never make the two currently working Heltec devices experimental test targets until a known-good recovery image and build are available.
+
+## 6. Immediate audit findings
+
+- The Heltec V3 variant is based on `esp32-s3-devkitc-1` and the SX1262 radio.
+- The existing Companion BLE environment uses `BLE_PIN_CODE`; this is useful pairing friction but is not sufficient application-layer authentication.
+- The shared Arduino build flags currently include `ENABLE_PRIVATE_KEY_IMPORT` and `ENABLE_PRIVATE_KEY_EXPORT` with a comment warning that they should be disabled for more secure firmware. The Mercury-specific build must explicitly disable these capabilities and verify the resulting preprocessor configuration.
+- MeshCore defines `PAYLOAD_TYPE_RAW_CUSTOM` for application-specific custom payloads. Its practical payload budget and forwarding behaviour must be confirmed before designing the Mercury envelope.
+- The existing `feature/mercury-heltec-boot-animation` branch contains the boot animation work. This security branch is based on it and keeps those changes isolated from the upstream/default branch.
+
+## 7. Definition of done for Stage 0
+
+- Exact build environment and board variant identified.
+- BLE command parser and private-key import/export paths mapped.
+- Current packet-size limits and raw-custom forwarding behaviour verified.
+- Clean build recorded before security code is introduced.
+- No device flashed and no irreversible hardware security settings changed.
