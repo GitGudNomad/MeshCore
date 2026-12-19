@@ -123,7 +123,7 @@ Added `src/helpers/mercury_security/MercurySecurityCore.*`:
 
 The class does not implement cryptographic authentication by itself. Its `establishAuthenticatedSession()` entry point is currently reached only after the ESP32 BLE stack reports successful encrypted MITM authentication. The session is then enforced in the existing companion command processor. Independent app-level public-key authentication is a later increment.
 
-Nine native tests cover empty state, invalid session parameters, expiry, access levels, duplicate/out-of-order commands, sequence rollover, revocation and millis() rollover.
+Twelve native tests cover empty state, invalid session parameters, expiry, access levels, duplicate/out-of-order commands, sequence rollover, revocation, millis() rollover and the unbiased six-digit BLE passkey mapper.
 
 The Mercury-specific Heltec BLE environment:
 - compiles the new component;
@@ -167,3 +167,9 @@ Before implementing a dedicated Mercury device identity, define a separate key p
 For the Mercury Heltec V3 target, both a newly-created MeshCore network identity seed and the six-digit BLE pairing passkey are generated from ESP32-S3 hardware RNG output. The temporary ESP-IDF bootloader entropy source is enabled before identity loading/creation and remains enabled until the passkey has been drawn; it is disabled once, immediately before BLE startup and sensor initialisation. A rejection-sampling mapper avoids modulo bias when mapping a 32-bit random word into the six-digit range. Native tests cover the mapping boundaries and rejected tail values.
 
 The passkey is freshly generated on every boot and shown by the existing Heltec display/UI; the Mercury build does not reuse a saved legacy BLE PIN or fall back to the inherited static PIN. If the display cannot initialise, startup halts before BLE pairing is enabled. This change does not replace BLE Secure Connections, MITM pairing or bonding; it strengthens the random source used for the displayed passkey. Hardware validation must still confirm the passkey is visible and the phone can pair successfully.
+
+## 13. Paired versus administrator command policy
+
+A BLE-authenticated PAIRED session can use the ordinary companion read and messaging surface. Until a distinct administrator-authentication exchange is implemented and verified by both firmware and app, the firmware rejects these operations with the existing disabled-command response: reboot, factory reset, CLI execution, BLE PIN changes, advert name/location changes, device clock changes, radio frequency/parameters/transmit power/tuning changes, other device parameters, path-hash changes, channel writes, custom-variable writes, flood-scope key/default changes, auto-add configuration, raw-packet transmission and control-data transmission.
+
+The legacy DEVICE_QUERY response retains the four-byte PIN field for wire compatibility but sends four zero bytes in the Mercury build. The actual per-boot passkey is displayed locally and is not disclosed through this protocol response.
