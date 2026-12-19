@@ -5,6 +5,9 @@ on:
     branches:
       - feature/mercury-heltec-boot-animation
       - feature/mercury-security-core
+  pull_request:
+    branches:
+      - feature/mercury-heltec-boot-animation
   workflow_dispatch:
 
 permissions:
