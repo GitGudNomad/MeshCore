@@ -10,7 +10,11 @@
 #ifndef AUTO_OFF_MILLIS
   #define AUTO_OFF_MILLIS     15000   // 15 seconds
 #endif
-#define BOOT_SCREEN_MILLIS   3000   // 3 seconds
+#if defined(MERCURY_BOOT_ANIMATION)
+  #define BOOT_SCREEN_MILLIS   10000  // 9.6 s cinematic sequence plus a short handoff
+#else
+  #define BOOT_SCREEN_MILLIS   3000
+#endif
 
 #ifdef PIN_STATUS_LED
 #define LED_ON_MILLIS     20
@@ -37,9 +41,14 @@
 
 #include "icons.h"
 
+#if defined(MERCURY_BOOT_ANIMATION)
+#include "mercury_boot_animation.h"
+#endif
+
 class SplashScreen : public UIScreen {
   UITask* _task;
   unsigned long dismiss_after;
+  unsigned long started_at;
   char _version_info[12];
   const char* _build_date;
 
@@ -55,11 +64,14 @@ public:
     _version_info[len] = 0;
 
     _build_date = build_date;
-
-    dismiss_after = millis() + BOOT_SCREEN_MILLIS;
+    started_at = millis();
+    dismiss_after = started_at + BOOT_SCREEN_MILLIS;
   }
 
   int render(DisplayDriver& display) override {
+#if defined(MERCURY_BOOT_ANIMATION)
+    return mercury_boot::render(display, millis() - started_at);
+#else
     // meshcore logo
     display.setColor(UIColor::corp_blue);
     int logoWidth = 128;
@@ -83,6 +95,7 @@ public:
     display.drawTextCentered(display.width()/2, 48, _build_date);
 
     return 1000;
+#endif
   }
 
   void poll() override {
