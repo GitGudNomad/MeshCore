@@ -210,7 +210,6 @@ void setup() {
       do {
         random_word = esp_random();
       } while (!mercury::passkeyFromRandomWord(random_word, passkey));
-      bootloader_random_disable();
       the_mesh.setBLEPin(passkey);
 #else
       StdRNG rng;
