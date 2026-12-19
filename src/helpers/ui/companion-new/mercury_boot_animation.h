@@ -185,8 +185,8 @@ static inline uint16_t render(DisplayDriver& display,uint32_t elapsed_ms) {
   } else if (frame>=73 && frame<=91) {
     // Clean title card: the wordmark is separate from the spacecraft scene.
     display.setColor(UIColor::corp_blue);
-    display.drawHLine(22,17,84);
-    display.drawHLine(22,47,84);
+    display.drawRect(22,17,84,1);
+    display.drawRect(22,47,84,1);
     display.setTextSize(2);
     display.drawTextCentered(64,25,"MERCURY");
     if (frame>=88) {
