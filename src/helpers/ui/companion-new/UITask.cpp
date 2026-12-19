@@ -11,7 +11,7 @@
   #define AUTO_OFF_MILLIS     15000   // 15 seconds
 #endif
 #if defined(MERCURY_BOOT_ANIMATION)
-  #define BOOT_SCREEN_MILLIS   3200   // let the final OLED dissolve frame finish
+  #define BOOT_SCREEN_MILLIS   10000  // 9.6 s cinematic sequence plus a short handoff
 #else
   #define BOOT_SCREEN_MILLIS   3000
 #endif
