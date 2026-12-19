@@ -1052,6 +1052,15 @@ void MyMesh::startInterface(BaseSerialInterface &serial) {
 }
 
 void MyMesh::handleCmdFrame(size_t len) {
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  // The BLE interface reports connected only after its ESP32 security callback
+  // confirms encrypted MITM authentication. The Mercury target is BLE-only.
+  if (!_serial || !_serial->isConnected() ||
+      !_mercury_security.isSessionActive(millis())) {
+    writeDisabledFrame();
+    return;
+  }
+#endif
   if (cmd_frame[0] == CMD_DEVICE_QUERY && len >= 2) { // sent when app establishes connection
     app_target_ver = cmd_frame[1];                    // which version of protocol does app understand
 
@@ -2575,6 +2584,31 @@ void MyMesh::checkCLIRescueCmd() {
 }
 
 void MyMesh::checkSerialInterface() {
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  const uint32_t now_ms = millis();
+  const bool transport_authenticated = _serial && _serial->isConnected();
+
+  if (transport_authenticated) {
+    bool session_ready = false;
+    if (_mercury_transport_authenticated) {
+      session_ready = _mercury_security.refreshAuthenticatedSession(now_ms);
+    }
+
+    if (!session_ready) {
+      _mercury_security.clear();
+      session_ready = _mercury_security.establishAuthenticatedSession(
+          MercurySecurityCore::AccessLevel::PAIRED,
+          now_ms,
+          MercurySecurityCore::MAX_SESSION_LIFETIME_MS);
+    }
+
+    _mercury_transport_authenticated = session_ready;
+  } else {
+    _mercury_security.clear();
+    _mercury_transport_authenticated = false;
+  }
+#endif
+
   size_t len = _serial->checkRecvFrame(cmd_frame);
   if (len > 0) {
     handleCmdFrame(len);
