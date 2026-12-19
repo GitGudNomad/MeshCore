@@ -10,7 +10,11 @@
 #ifndef AUTO_OFF_MILLIS
   #define AUTO_OFF_MILLIS     15000   // 15 seconds
 #endif
-#define BOOT_SCREEN_MILLIS   3000   // 3 seconds
+#if defined(MERCURY_BOOT_ANIMATION)
+  #define BOOT_SCREEN_MILLIS   3200   // let the final OLED dissolve frame finish
+#else
+  #define BOOT_SCREEN_MILLIS   3000
+#endif
 
 #ifdef PIN_STATUS_LED
 #define LED_ON_MILLIS     20
