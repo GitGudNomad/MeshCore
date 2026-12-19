@@ -12,7 +12,7 @@ class SerialBLEInterface : public BaseSerialInterface, BLESecurityCallbacks, BLE
   BLEServer *pServer;
   BLEService *pService;
   BLECharacteristic * pTxCharacteristic;
-  bool deviceConnected;
+  volatile bool deviceConnected; // updated by BLE callbacks; read by the main loop
   bool oldDeviceConnected;
   bool _isEnabled;
   uint16_t last_conn_id;
