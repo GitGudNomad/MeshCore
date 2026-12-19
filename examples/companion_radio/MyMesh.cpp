@@ -81,13 +81,35 @@
 #define CMD_RUN_CLI_COMMAND           66  // v14+
 
 #ifdef MERCURY_SECURITY_CORE_ENABLED
-// Until an administrator-authentication flow exists, keep destructive or
-// security-sensitive administration commands unavailable over the app link.
+// The paired role is intentionally limited to normal read and messaging
+// operations. Until the app and firmware implement an administrator-auth
+// handshake, device/radio configuration and unrestricted transmission remain
+// unavailable to a merely paired BLE client.
 static bool mercuryCommandRequiresAdmin(uint8_t command) {
-  return command == CMD_REBOOT ||
-         command == CMD_SET_DEVICE_PIN ||
-         command == CMD_FACTORY_RESET ||
-         command == CMD_RUN_CLI_COMMAND;
+  switch (command) {
+    case CMD_REBOOT:
+    case CMD_SET_DEVICE_PIN:
+    case CMD_FACTORY_RESET:
+    case CMD_RUN_CLI_COMMAND:
+    case CMD_SET_ADVERT_NAME:
+    case CMD_SET_ADVERT_LATLON:
+    case CMD_SET_DEVICE_TIME:
+    case CMD_SET_RADIO_PARAMS:
+    case CMD_SET_RADIO_TX_POWER:
+    case CMD_SET_TUNING_PARAMS:
+    case CMD_SET_OTHER_PARAMS:
+    case CMD_SET_PATH_HASH_MODE:
+    case CMD_SET_CHANNEL:
+    case CMD_SET_CUSTOM_VAR:
+    case CMD_SET_FLOOD_SCOPE_KEY:
+    case CMD_SET_DEFAULT_FLOOD_SCOPE:
+    case CMD_SET_AUTOADD_CONFIG:
+    case CMD_SEND_CONTROL_DATA:
+    case CMD_SEND_RAW_PACKET:
+      return true;
+    default:
+      return false;
+  }
 }
 #endif
 
