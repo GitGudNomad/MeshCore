@@ -81,6 +81,15 @@ bool SerialBLEInterface::onSecurityRequest() {
 
 void SerialBLEInterface::onAuthenticationComplete(esp_ble_auth_cmpl_t cmpl) {
 #ifdef MERCURY_SECURITY_CORE_ENABLED
+  // Authentication callbacks are global to the BLE device. Bind the result
+  // to the peer address accepted by onConnect so a rejected second central
+  // cannot mark the active connection as authenticated.
+  if (!active_peer_address_valid ||
+      memcmp(cmpl.bd_addr, active_peer_address, sizeof(active_peer_address)) != 0) {
+    BLE_DEBUG_PRINTLN("Ignoring BLE authentication result from rejected peer");
+    return;
+  }
+
   // Encryption alone is insufficient. Require the negotiated mode to include
   // Secure Connections, MITM protection and bonding before opening the serial
   // command channel.
@@ -116,7 +125,10 @@ void SerialBLEInterface::onConnect(BLEServer* pServer, esp_ble_gatts_cb_param_t 
   // The companion transport maintains one authenticated connection context.
   // Reject any additional central rather than allowing its connection ID or
   // authentication callback to interfere with the active peer.
-  if (pServer->getConnectedCount() > 1) {
+  // In the pinned Arduino-ESP32 BLE stack this callback runs before
+  // getConnectedCount() is incremented: zero means first central, one means
+  // an existing central is already attached.
+  if (pServer->getConnectedCount() >= 1) {
     BLE_DEBUG_PRINTLN("Rejecting additional BLE central, conn_id=%d", param->connect.conn_id);
     pServer->disconnect(param->connect.conn_id);
     return;
@@ -125,6 +137,8 @@ void SerialBLEInterface::onConnect(BLEServer* pServer, esp_ble_gatts_cb_param_t 
   // Invalidate any session associated with the previous accepted link, even
   // if the main loop does not observe the brief disconnected state.
   ++connection_generation;
+  memcpy(active_peer_address, param->connect.remote_bda, sizeof(active_peer_address));
+  active_peer_address_valid = true;
 #endif
   // A new link is untrusted until its authentication callback completes.
   deviceConnected = false;
@@ -138,15 +152,40 @@ void SerialBLEInterface::onMtuChanged(BLEServer* pServer, esp_ble_gatts_cb_param
 }
 
 void SerialBLEInterface::onDisconnect(BLEServer* pServer) {
-  BLE_DEBUG_PRINTLN("onDisconnect()");
 #ifdef MERCURY_SECURITY_CORE_ENABLED
-  ++connection_generation;
-#endif
+  // The pinned BLE stack also calls the parameter overload below. Defer
+  // peer-specific cleanup until the disconnecting connection ID is known.
+  (void)pServer;
+  return;
+#else
+  BLE_DEBUG_PRINTLN("onDisconnect()");
   deviceConnected = false;
   xQueueReset(recv_queue); // discard command frames from the previous connection
   if (_isEnabled) {
     adv_restart_time = millis() + ADVERT_RESTART_DELAY;
   }
+#endif
+}
+
+void SerialBLEInterface::onDisconnect(BLEServer* pServer, esp_ble_gatts_cb_param_t* param) {
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  // A rejected secondary central may disconnect while the authorised phone
+  // remains connected. Only revoke the session when the accepted connection
+  // itself disconnects.
+  if (param->disconnect.conn_id != last_conn_id) {
+    return;
+  }
+  ++connection_generation;
+  active_peer_address_valid = false;
+  deviceConnected = false;
+  xQueueReset(recv_queue);
+  if (_isEnabled) {
+    adv_restart_time = millis() + ADVERT_RESTART_DELAY;
+  }
+#else
+  (void)pServer;
+  (void)param;
+#endif
 }
 
 // -------- BLECharacteristicCallbacks methods
