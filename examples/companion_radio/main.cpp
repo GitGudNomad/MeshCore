@@ -207,6 +207,7 @@ void setup() {
   // Mercury pairing requires a visible, fresh passkey on every boot. Do not
   // fall back to the inherited static PIN or an old saved preference.
   if (disp == NULL) {
+    bootloader_random_disable();
     Serial.println("Mercury security fault: display unavailable; BLE pairing disabled.");
     halt();
   }
