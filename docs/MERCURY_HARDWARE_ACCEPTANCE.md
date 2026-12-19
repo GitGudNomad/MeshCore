@@ -31,6 +31,7 @@ This checklist is required before treating the Mercury BLE firmware as field-rea
 - [ ] Confirm a second simultaneous BLE central is rejected and cannot inject command frames.
 - [ ] Confirm a failed authentication closes the connection and discards queued frames.
 - [ ] Confirm disconnect revokes the active Mercury session.
+- [ ] Confirm a rapid disconnect/reconnect revokes the old session and starts a new one.
 - [ ] Confirm the session expires after its absolute 15-minute lifetime and is not renewed by traffic.
 - [ ] Confirm the legacy device-info response retains its packet layout but returns zero in the BLE PIN field.
 - [ ] Confirm private-key import/export, Wi-Fi and BLE debug logging are absent from the Mercury build.
