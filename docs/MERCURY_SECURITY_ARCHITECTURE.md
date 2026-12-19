@@ -161,3 +161,9 @@ The following limitations are explicit and must not be described as completed se
 - Secure Boot, flash encryption, key-block provisioning and irreversible eFuse settings remain disabled.
 
 Before implementing a dedicated Mercury device identity, define a separate key purpose and lifecycle rather than reusing the MeshCore network identity as an authentication key. The app and firmware must share a versioned handshake, canonical message encoding, signature verification, freshness/replay rules, revocation behaviour and failure recovery. Build and test both sides together before enabling privileged commands.
+
+## 12. BLE passkey entropy
+
+For the Mercury Heltec V3 target, the six-digit BLE pairing passkey is generated from ESP32-S3 hardware RNG output. The temporary ESP-IDF bootloader entropy source is enabled while the passkey is drawn and disabled immediately afterwards, before BLE startup. A rejection-sampling mapper avoids modulo bias when mapping a 32-bit random word into the six-digit range. Native tests cover the mapping boundaries and rejected tail values.
+
+The passkey is shown by the existing Heltec display/UI. This change does not replace BLE Secure Connections, MITM pairing or bonding; it strengthens the random source used for the displayed passkey. Hardware validation must still confirm the passkey is visible and the phone can pair successfully.
