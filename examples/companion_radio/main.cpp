@@ -6,6 +6,9 @@
   #include <esp_random.h>
   #include <bootloader_random.h>
   #include <helpers/mercury_security/MercuryPasskey.h>
+  #if !defined(DISPLAY_CLASS) || !defined(BLE_PIN_CODE)
+    #error "Mercury secure BLE pairing requires a display and BLE PIN support"
+  #endif
 #endif
 
 #if defined(ENABLE_WIFI_INTERFACE) && defined(ENABLE_ESP_MDNS)
@@ -200,21 +203,25 @@ void setup() {
   #error "need to define filesystem"
 #endif
 
-#ifdef BLE_PIN_CODE // 123456 by default
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  // Mercury pairing requires a visible, fresh passkey on every boot. Do not
+  // fall back to the inherited static PIN or an old saved preference.
+  if (disp == NULL) {
+    Serial.println("Mercury security fault: display unavailable; BLE pairing disabled.");
+    halt();
+  }
+  uint32_t random_word;
+  uint32_t passkey;
+  do {
+    random_word = esp_random();
+  } while (!mercury::passkeyFromRandomWord(random_word, passkey));
+  the_mesh.setBLEPin(passkey);
+#elif defined(BLE_PIN_CODE) // 123456 by default
   if (the_mesh.getNodePrefs()->ble_pin == 0) {
 #ifdef DISPLAY_CLASS
     if (disp != NULL && BLE_PIN_CODE == 123456) {
-#ifdef MERCURY_SECURITY_CORE_ENABLED
-      uint32_t random_word;
-      uint32_t passkey;
-      do {
-        random_word = esp_random();
-      } while (!mercury::passkeyFromRandomWord(random_word, passkey));
-      the_mesh.setBLEPin(passkey);
-#else
       StdRNG rng;
       the_mesh.setBLEPin(rng.nextInt(100000, 999999)); // random pin each session
-#endif
     } else {
       the_mesh.setBLEPin(BLE_PIN_CODE); // otherwise static pin
     }
