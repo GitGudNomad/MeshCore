@@ -132,20 +132,20 @@ The Mercury-specific Heltec BLE environment:
 - disables BLE passkey debug logging;
 - has compile-time guards against accidentally re-enabling these exposures.
 
-## 9. Verification status
+## 9. Verification and release gate
 
-**Verified CI release candidate: commit `47017885762221cc5cae230852c37f3c4323f5dd`.**
+A Mercury firmware package is considered CI-verified only when the workflows associated with the **same source commit** all complete successfully:
 
-- Native PlatformIO tests completed successfully in GitHub Actions run `50545785016`.
-- The dedicated `Heltec_v3_companion_radio_ble_mercury` firmware compiled successfully in run `50545785042`.
-- ESP32 flash-image merging completed successfully.
-- The workflow's output checks confirmed both `firmware.bin` and `firmware-merged.bin` exist and are non-empty.
-- The flashable firmware package was uploaded as artifact `Project-Mercury-Heltec-V3-BLE-firmware` (artifact ID `17332634239`).
+- Native PlatformIO tests pass.
+- The dedicated `Heltec_v3_companion_radio_ble_mercury` firmware compiles.
+- ESP32 flash-image merging succeeds.
+- The workflow confirms that both `firmware.bin` and `firmware-merged.bin` exist and are non-empty.
+- SHA-256 checksums are generated and verified with `sha256sum -c`.
+- The firmware package is uploaded with this architecture document, boot-animation notes and the Heltec V3 hardware acceptance checklist.
 
-The artifact includes both firmware images, a SHA-256 manifest, this security architecture document, the boot-animation notes and the Heltec V3 hardware acceptance checklist. The artifact is a CI-verified build package, not a claim of successful physical-device operation. No firmware has been flashed to hardware, and no irreversible eFuse settings have been enabled.
+The workflow run, commit SHA and artifact metadata in GitHub Actions identify the exact tested revision. Do not use an artifact from a different commit or a failed/incomplete run.
 
-The clean upstream baseline build was not captured before the security code was introduced; the current Mercury-specific target build is now verified as described above.
-
+CI success verifies compilation, image merging and package integrity. It does **not** prove successful physical-device operation, BLE pairing interoperability, display behaviour, radio operation or field reliability. Those require the hardware acceptance checklist on one test board. No firmware has been flashed to hardware, and no irreversible eFuse settings have been enabled.
 
 ## 10. BLE session enforcement
 
