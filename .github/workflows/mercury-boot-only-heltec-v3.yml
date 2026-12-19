@@ -6,7 +6,7 @@ on:
       - feature/mercury-boot-only
   pull_request:
     branches:
-      - feature/mercury-boot-only
+      - feature/mercury-heltec-boot-animation
   workflow_dispatch:
 
 permissions:
