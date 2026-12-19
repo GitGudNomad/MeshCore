@@ -121,19 +121,20 @@ Added `src/helpers/mercury_security/MercurySecurityCore.*`:
 - strict, wrap-safe per-session sequence monotonicity;
 - explicit session clear/revocation.
 
-The class does not implement cryptographic authentication by itself. Its `establishAuthenticatedSession()` entry point must only be called after a vetted authentication exchange (or a transport-authentication state that has been verified by the firmware). It is intentionally not yet wired to grant access to the existing MeshCore command stream.
+The class does not implement cryptographic authentication by itself. Its `establishAuthenticatedSession()` entry point is currently reached only after the ESP32 BLE stack reports successful encrypted MITM authentication. The session is then enforced in the existing companion command processor. Independent app-level public-key authentication is a later increment.
 
 Nine native tests cover empty state, invalid session parameters, expiry, access levels, duplicate/out-of-order commands, sequence rollover, revocation and millis() rollover.
 
 The Mercury-specific Heltec BLE environment:
 - compiles the new component;
 - undefines private-key import and export;
-- disables the Wi-Fi serial interface for this initial BLE-only security target;
-- has compile-time guards against accidentally re-enabling either exposure.
+- disables the Wi-Fi serial interface and excludes its implementation files for this initial BLE-only security target;
+- disables BLE passkey debug logging;
+- has compile-time guards against accidentally re-enabling these exposures.
 
 ## 9. Verification status
 
-A standalone C++17 compile and logic smoke-test passed using the same session-core implementation. This is not a substitute for the repository's PlatformIO/GTest run or a full Heltec firmware build. GitHub Actions has been configured to run both checks on this branch, but no workflow run is visible yet. No firmware has been flashed to hardware.
+Standalone C++11 and C++17 compilation plus session/replay smoke tests passed. The repository's PlatformIO/GTest workflow has also completed successfully on earlier commits in this branch. The latest branch changes are being checked again. The dedicated Heltec V3 firmware build is still running, so a complete firmware build has not yet been confirmed. No firmware has been flashed to hardware.
 
 
 ## 10. BLE session enforcement
