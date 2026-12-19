@@ -31,6 +31,20 @@ TEST(MercurySecurityCore, EnforcesSessionExpiry) {
   EXPECT_FALSE(security.authorise(MercurySecurityCore::AccessLevel::PAIRED, 1, 1500));
 }
 
+TEST(MercurySecurityCore, RefreshesOnlyAnActiveAuthenticatedSession) {
+  MercurySecurityCore security;
+  ASSERT_TRUE(security.establishAuthenticatedSession(
+      MercurySecurityCore::AccessLevel::PAIRED, 100, 500));
+
+  EXPECT_TRUE(security.refreshAuthenticatedSession(599));
+  EXPECT_TRUE(security.isSessionActive(
+      599 + MercurySecurityCore::MAX_SESSION_LIFETIME_MS - 1));
+  EXPECT_FALSE(security.isSessionActive(
+      599 + MercurySecurityCore::MAX_SESSION_LIFETIME_MS));
+  EXPECT_FALSE(security.refreshAuthenticatedSession(
+      599 + MercurySecurityCore::MAX_SESSION_LIFETIME_MS));
+}
+
 TEST(MercurySecurityCore, EnforcesAccessLevel) {
   MercurySecurityCore security;
   ASSERT_TRUE(security.establishAuthenticatedSession(
