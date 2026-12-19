@@ -14,6 +14,9 @@
   #if defined(ENABLE_WIFI_INTERFACE)
     #error "Initial Mercury security target must not expose the Wi-Fi serial interface"
   #endif
+  #if defined(BLE_DEBUG_LOGGING)
+    #error "Mercury firmware must not log BLE pairing passkeys"
+  #endif
 #endif
 
 #define CMD_APP_START                 1
@@ -76,6 +79,17 @@
 #define CMD_GET_DEFAULT_FLOOD_SCOPE   64
 #define CMD_SEND_RAW_PACKET           65
 #define CMD_RUN_CLI_COMMAND           66  // v14+
+
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+// Until an administrator-authentication flow exists, keep destructive or
+// security-sensitive administration commands unavailable over the app link.
+static bool mercuryCommandRequiresAdmin(uint8_t command) {
+  return command == CMD_REBOOT ||
+         command == CMD_SET_DEVICE_PIN ||
+         command == CMD_FACTORY_RESET ||
+         command == CMD_RUN_CLI_COMMAND;
+}
+#endif
 
 // Stats sub-types for CMD_GET_STATS
 #define STATS_TYPE_CORE               0
@@ -1057,6 +1071,12 @@ void MyMesh::handleCmdFrame(size_t len) {
   // confirms encrypted MITM authentication. The Mercury target is BLE-only.
   if (!_serial || !_serial->isConnected() ||
       !_mercury_security.isSessionActive(millis())) {
+    writeDisabledFrame();
+    return;
+  }
+#endif
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  if (mercuryCommandRequiresAdmin(cmd_frame[0])) {
     writeDisabledFrame();
     return;
   }
