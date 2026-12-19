@@ -29,6 +29,11 @@ void SerialBLEInterface::begin(const char* prefix, char* name, uint32_t pin_code
   BLEDevice::setMTU(MAX_FRAME_SIZE);
 
   BLESecurity  sec;
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  // The Heltec OLED can display the per-device passkey. Declaring DisplayOnly
+  // is necessary for the BLE stack to negotiate MITM-protected pairing.
+  sec.setCapability(ESP_IO_CAP_OUT);
+#endif
   sec.setStaticPIN(pin_code);
   sec.setAuthenticationMode(ESP_LE_AUTH_REQ_SC_MITM_BOND);
 
@@ -75,14 +80,25 @@ bool SerialBLEInterface::onSecurityRequest() {
 }
 
 void SerialBLEInterface::onAuthenticationComplete(esp_ble_auth_cmpl_t cmpl) {
-  if (cmpl.success) {
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  // Encryption alone is insufficient. Require the negotiated mode to include
+  // Secure Connections, MITM protection and bonding before opening the serial
+  // command channel.
+  const bool authenticated =
+      cmpl.success &&
+      ((cmpl.auth_mode & ESP_LE_AUTH_REQ_SC_MITM_BOND) == ESP_LE_AUTH_REQ_SC_MITM_BOND);
+#else
+  const bool authenticated = cmpl.success;
+#endif
+
+  if (authenticated) {
     BLE_DEBUG_PRINTLN(" - SecurityCallback - Authentication Success");
     deviceConnected = true;
   } else {
-    BLE_DEBUG_PRINTLN(" - SecurityCallback - Authentication Failure*");
-
-    //pServer->removePeerDevice(pServer->getConnId(), true);
-    pServer->disconnect(pServer->getConnId());
+    BLE_DEBUG_PRINTLN(" - SecurityCallback - Authentication Failure");
+    deviceConnected = false;
+    xQueueReset(recv_queue);
+    pServer->disconnect(last_conn_id);
     adv_restart_time = millis() + ADVERT_RESTART_DELAY;
   }
 }
@@ -93,6 +109,9 @@ void SerialBLEInterface::onConnect(BLEServer* pServer) {
 }
 
 void SerialBLEInterface::onConnect(BLEServer* pServer, esp_ble_gatts_cb_param_t *param) {
+  // A new link is untrusted until its authentication callback completes.
+  deviceConnected = false;
+  xQueueReset(recv_queue);
   BLE_DEBUG_PRINTLN("onConnect(), conn_id=%d, mtu=%d", param->connect.conn_id, pServer->getPeerMTU(param->connect.conn_id));
   last_conn_id = param->connect.conn_id;
 }
@@ -104,6 +123,7 @@ void SerialBLEInterface::onMtuChanged(BLEServer* pServer, esp_ble_gatts_cb_param
 void SerialBLEInterface::onDisconnect(BLEServer* pServer) {
   BLE_DEBUG_PRINTLN("onDisconnect()");
   deviceConnected = false;
+  xQueueReset(recv_queue); // discard command frames from the previous connection
   if (_isEnabled) {
     adv_restart_time = millis() + ADVERT_RESTART_DELAY;
   }
