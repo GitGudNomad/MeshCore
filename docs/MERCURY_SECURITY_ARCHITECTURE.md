@@ -134,7 +134,17 @@ The Mercury-specific Heltec BLE environment:
 
 ## 9. Verification status
 
-Standalone C++11 and C++17 compilation plus session/replay smoke tests passed. The repository's PlatformIO/GTest workflow has also completed successfully on earlier commits in this branch. The latest branch changes are being checked again. The dedicated Heltec V3 firmware build is still running, so a complete firmware build has not yet been confirmed. No firmware has been flashed to hardware.
+**Verified CI release candidate: commit `47017885762221cc5cae230852c37f3c4323f5dd`.**
+
+- Native PlatformIO tests completed successfully in GitHub Actions run `50545785016`.
+- The dedicated `Heltec_v3_companion_radio_ble_mercury` firmware compiled successfully in run `50545785042`.
+- ESP32 flash-image merging completed successfully.
+- The workflow's output checks confirmed both `firmware.bin` and `firmware-merged.bin` exist and are non-empty.
+- The flashable firmware package was uploaded as artifact `Project-Mercury-Heltec-V3-BLE-firmware` (artifact ID `17332634239`).
+
+The artifact includes both firmware images, a SHA-256 manifest, this security architecture document, the boot-animation notes and the Heltec V3 hardware acceptance checklist. The artifact is a CI-verified build package, not a claim of successful physical-device operation. No firmware has been flashed to hardware, and no irreversible eFuse settings have been enabled.
+
+The clean upstream baseline build was not captured before the security code was introduced; the current Mercury-specific target build is now verified as described above.
 
 
 ## 10. BLE session enforcement
