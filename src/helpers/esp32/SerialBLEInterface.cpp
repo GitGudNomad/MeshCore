@@ -113,10 +113,6 @@ void SerialBLEInterface::onConnect(BLEServer* pServer) {
 
 void SerialBLEInterface::onConnect(BLEServer* pServer, esp_ble_gatts_cb_param_t *param) {
 #ifdef MERCURY_SECURITY_CORE_ENABLED
-  // Invalidate any session associated with the previous link, even if the
-  // main loop does not observe the brief disconnected state.
-  ++connection_generation;
-
   // The companion transport maintains one authenticated connection context.
   // Reject any additional central rather than allowing its connection ID or
   // authentication callback to interfere with the active peer.
@@ -125,6 +121,10 @@ void SerialBLEInterface::onConnect(BLEServer* pServer, esp_ble_gatts_cb_param_t 
     pServer->disconnect(param->connect.conn_id);
     return;
   }
+
+  // Invalidate any session associated with the previous accepted link, even
+  // if the main loop does not observe the brief disconnected state.
+  ++connection_generation;
 #endif
   // A new link is untrusted until its authentication callback completes.
   deviceConnected = false;
