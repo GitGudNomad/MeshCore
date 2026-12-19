@@ -13,6 +13,9 @@ class SerialBLEInterface : public BaseSerialInterface, BLESecurityCallbacks, BLE
   BLEService *pService;
   BLECharacteristic * pTxCharacteristic;
   volatile bool deviceConnected; // updated by BLE callbacks; read by the main loop
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  volatile uint32_t connection_generation;
+#endif
   bool oldDeviceConnected;
   bool _isEnabled;
   uint16_t last_conn_id;
@@ -56,6 +59,9 @@ public:
     pServer = NULL;
     pService = NULL;
     deviceConnected = false;
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+    connection_generation = 0;
+#endif
     oldDeviceConnected = false;
     adv_restart_time = 0;
     _isEnabled = false;
@@ -81,6 +87,9 @@ public:
   bool isEnabled() const override { return _isEnabled; }
 
   bool isConnected() const override;
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  uint32_t connectionGeneration() const override { return connection_generation; }
+#endif
 
   bool isWriteBusy() const override;
   size_t writeFrame(const uint8_t src[], size_t len) override;
