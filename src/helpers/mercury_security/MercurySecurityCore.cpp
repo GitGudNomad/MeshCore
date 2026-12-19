@@ -1,5 +1,8 @@
 #include "MercurySecurityCore.h"
 
+// Required by C++11 when this constexpr member is odr-used.
+constexpr uint32_t MercurySecurityCore::MAX_SESSION_LIFETIME_MS;
+
 MercurySecurityCore::MercurySecurityCore()
   : _active(false),
     _has_sequence(false),
