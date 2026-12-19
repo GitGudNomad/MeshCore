@@ -2644,27 +2644,30 @@ void MyMesh::checkSerialInterface() {
 #ifdef MERCURY_SECURITY_CORE_ENABLED
   const uint32_t now_ms = millis();
   const bool transport_authenticated = _serial && _serial->isConnected();
+  const uint32_t connection_generation =
+      _serial ? _serial->connectionGeneration() : 0;
 
   if (transport_authenticated) {
-    if (!_mercury_transport_authenticated) {
-      // Start one bounded session for this authenticated BLE connection.
-      // Do not silently renew it from the main loop: after 15 minutes the
-      // peer must disconnect and complete BLE authentication again.
+    if (!_mercury_transport_authenticated ||
+        connection_generation != _mercury_connection_generation) {
+      // A new BLE link always gets a new bounded session. The generation
+      // counter catches disconnect/reconnect cycles the main loop could miss.
       _mercury_security.clear();
       _mercury_transport_authenticated =
           _mercury_security.establishAuthenticatedSession(
               MercurySecurityCore::AccessLevel::PAIRED,
               now_ms,
               MercurySecurityCore::MAX_SESSION_LIFETIME_MS);
+      _mercury_connection_generation = connection_generation;
     } else if (!_mercury_security.isSessionActive(now_ms)) {
-      // Keep the "authentication seen" latch set until BLE disconnects.
-      // Otherwise the loop would immediately create a fresh session and
-      // defeat the absolute session lifetime.
+      // Keep the authentication latch set after expiry; traffic cannot renew
+      // the session. The peer must disconnect and authenticate again.
       _mercury_security.clear();
     }
   } else {
     _mercury_security.clear();
     _mercury_transport_authenticated = false;
+    _mercury_connection_generation = connection_generation;
   }
 #endif
 
