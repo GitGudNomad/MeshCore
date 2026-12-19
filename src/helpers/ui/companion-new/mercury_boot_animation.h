@@ -76,41 +76,42 @@ static inline void drawGlobe(float progress) {
              (progress - 0.45f) / 0.55f);
 }
 
-static inline void drawWingedPetasos(int cx, int cy) {
-  // Stylised winged petasos: low domed crown, swept wings and curved brim.
-  const int left_wing[][2] = {
-    {-5, -2}, {-12, -6}, {-23, -9}, {-18, -3}, {-22, 1}, {-10, 2}, {-5, 1}
-  };
-  const int right_wing[][2] = {
-    {5, -2}, {12, -6}, {23, -9}, {18, -3}, {22, 1}, {10, 2}, {5, 1}
-  };
-  for (int i = 0; i < 6; ++i) {
-    line(cx + left_wing[i][0], cy + left_wing[i][1],
-         cx + left_wing[i + 1][0], cy + left_wing[i + 1][1]);
-    line(cx + right_wing[i][0], cy + right_wing[i][1],
-         cx + right_wing[i + 1][0], cy + right_wing[i + 1][1]);
+static inline void curve(int cx, int cy, float x0, float y0, float x1, float y1,
+                           float x2, float y2, float x3, float y3) {
+  int px = cx + (int)lroundf(x0), py = cy + (int)lroundf(y0);
+  for (uint8_t i = 1; i <= 12; ++i) {
+    const float t = (float)i / 12.0f, u = 1.0f - t;
+    const float x = u*u*u*x0 + 3*u*u*t*x1 + 3*u*t*t*x2 + t*t*t*x3;
+    const float y = u*u*u*y0 + 3*u*u*t*y1 + 3*u*t*t*y2 + t*t*t*y3;
+    const int nx = cx + (int)lroundf(x), ny = cy + (int)lroundf(y);
+    line(px, py, nx, ny); px = nx; py = ny;
   }
+}
 
-  // Restrained feather ribs.
-  line(cx - 9, cy - 3, cx - 18, cy - 5);
-  line(cx - 9, cy - 1, cx - 18, cy - 1);
-  line(cx + 9, cy - 3, cx + 18, cy - 5);
-  line(cx + 9, cy - 1, cx + 18, cy - 1);
+static inline void drawWingedFoot(int cx, int cy) {
+  // Sandalled foot points left; the wing sweeps upward and to the right.
+  curve(cx,cy,-19,8,-15,6,-10,1,-7,-4);
+  curve(cx,cy,-7,-4,-4,-8,1,-8,5,-5);
+  curve(cx,cy,5,-5,8,-2,11,1,17,1);
+  curve(cx,cy,17,1,12,6,4,8,-5,10);
+  curve(cx,cy,-5,10,-11,12,-17,12,-19,8);
 
-  // Crown dome and shallow, curved brim.
-  const int crown[][2] = {
-    {-8, 2}, {-7, -2}, {-4, -5}, {0, -6}, {4, -5}, {7, -2}, {8, 2}
-  };
-  for (int i = 0; i < 6; ++i) {
-    line(cx + crown[i][0], cy + crown[i][1],
-         cx + crown[i + 1][0], cy + crown[i + 1][1]);
-  }
-  line(cx - 12, cy + 2, cx - 8, cy + 4);
-  line(cx - 8, cy + 4, cx, cy + 5);
-  line(cx, cy + 5, cx + 8, cy + 4);
-  line(cx + 8, cy + 4, cx + 12, cy + 2);
-  line(cx - 2, cy - 5, cx, cy - 8);
-  line(cx, cy - 8, cx + 2, cy - 5);
+  // Sandal straps and ankle fastening.
+  curve(cx,cy,-12,7,-10,4,-8,2,-7,0);
+  curve(cx,cy,-7,8,-5,5,-3,2,-2,0);
+  curve(cx,cy,-2,8,0,5,2,3,3,1);
+  curve(cx,cy,3,7,5,5,6,3,6,1);
+  curve(cx,cy,3,-5,8,-9,10,-3,8,2);
+
+  // Wing silhouette and four feather ribs.
+  curve(cx,cy,-1,-5,1,-10,1,-16,8,-17);
+  curve(cx,cy,8,-17,15,-18,21,-20,24,-24);
+  curve(cx,cy,24,-24,23,-17,19,-13,12,-11);
+  curve(cx,cy,12,-11,7,-9,6,-5,5,-2);
+  curve(cx,cy,5,-11,11,-13,19,-15,23,-19);
+  curve(cx,cy,6,-8,12,-10,17,-10,21,-13);
+  curve(cx,cy,6,-5,11,-7,15,-7,19,-9);
+  curve(cx,cy,5,-2,9,-4,13,-4,17,-5);
 }
 
 static inline uint8_t bayer8(uint8_t x, uint8_t y) {
@@ -147,23 +148,20 @@ static inline uint16_t render(DisplayDriver& display, uint32_t elapsed_ms) {
   uint8_t frame = (uint8_t)(elapsed_ms / kFrameIntervalMs);
   if (frame >= kFrameCount) frame = kFrameCount - 1;
 
-  if (frame <= 9) {
-    drawGlobe((float)(frame + 1) / 10.0f);
+  // 30 frames: 8 globe assembly, 9 winged-foot arrival, 5 hold, 8 dissolve.
+  if (frame <= 7) {
+    drawGlobe((float)(frame + 1) / 8.0f);
   } else {
     drawGlobe(1.0f);
-    if (frame <= 18) {
-      const float t = (float)(frame - 9) / 9.0f;
+    if (frame <= 16) {
+      const float t = (float)(frame - 8) / 8.0f;
       const float ease = 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);
-      const int hat_x = (int)lroundf(149.0f - 85.0f * ease);
-      const int hat_y = (int)lroundf(9.0f + sinf(t * 3.14159265359f) * 0.8f);
-      drawWingedPetasos(hat_x, hat_y);
+      const int foot_x = (int)lroundf(151.0f - 87.0f * ease);
+      drawWingedFoot(foot_x, 34);
     } else {
-      drawWingedPetasos(64, 9);
+      drawWingedFoot(64, 34);
     }
-
-    if (frame >= 22) {
-      dissolve((uint8_t)(frame - 22));
-    }
+    if (frame >= 22) dissolve((uint8_t)(frame - 22));
   }
 
   display.setColor(UIColor::corp_blue);
