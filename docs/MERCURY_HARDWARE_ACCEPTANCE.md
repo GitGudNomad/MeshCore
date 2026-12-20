@@ -4,8 +4,9 @@ This checklist is required before treating the Mercury BLE firmware as field-rea
 
 ## Build source traceability
 
-- Firmware source baseline reviewed for this acceptance cycle: `eea8318d081c052866d952b40af802cd151965e4` (`feature/mercury-security-core`).
-- The CI artifact must be built from the resulting branch commit and include both `firmware.bin` and `firmware-merged.bin`, plus `SHA256SUMS.txt`. Verify the artifact's run and commit before flashing.
+- The firmware artifact must be matched to the exact GitHub Actions workflow run, branch and source commit shown in the artifact's workflow metadata.
+- The package must contain both `firmware.bin` and `firmware-merged.bin`, plus `SHA256SUMS.txt`. Verify the archive digest and the internal manifest before flashing.
+- Do not mix files from the normal firmware package and the RX-only bench package.
 
 ## Before flashing
 
@@ -13,16 +14,18 @@ This checklist is required before treating the Mercury BLE firmware as field-rea
 - [ ] Keep the second Heltec device untouched as a known-good fallback.
 - [ ] Save the current firmware image and note the current MeshCore settings.
 - [ ] Confirm the merged firmware image and SHA-256 manifest came from the same successful CI run and commit.
-- [ ] Connect the correct LoRa antenna before powering the board. Never transmit without the antenna connected.
+- [ ] Connect the correct LoRa antenna before powering the board.
 - [ ] Do not enable Secure Boot, flash encryption or burn eFuses during this test.
-- [ ] Do not transmit LoRa packets until the region, frequency, bandwidth, spreading factor, power, antenna gain and duty-cycle/channel-access configuration has been checked for the intended operating location.
+- [ ] Do not initiate LoRa transmission until the region, frequency, bandwidth, spreading factor, power, antenna gain and duty-cycle/channel-access configuration has been checked for the intended operating location.
 
-## Radio note — important for bench testing
+## Radio behaviour — distinguish the two targets
 
-- The Mercury build inherits ENABLE_ADVERT_ON_BOOT=1; treat startup as potentially radio-active because the device may send a MeshCore advert after boot.
-- The current PlatformIO base configuration sets LORA_FREQ=869.618, LORA_BW=62.5, LORA_SF=8 and LORA_TX_POWER=22. These are firmware defaults, not a regulatory approval or confirmation that the complete RF configuration is compliant.
-- In this initial target, “BLE-only” describes the phone-to-device command interface and the disabled Wi-Fi interface. The SX1262 LoRa radio remains part of the firmware and is not a receive-only radio.
-- For the first Android/BLE checks, use the correct attached antenna and do not initiate LoRa messaging until the RF settings and operating conditions have been verified.
+- **Normal Mercury BLE firmware** (`Heltec_v3_companion_radio_ble_mercury`): inherits `ENABLE_ADVERT_ON_BOOT=1`; treat startup as potentially radio-active because it may send a MeshCore advert. It is not the image for the first BLE-only bench test.
+- **RX-only bench firmware** (`Heltec_v3_companion_radio_ble_mercury_bench_rx_only`): compiled with `MERCURY_BENCH_RX_ONLY=1`. The guard in `Dispatcher::checkSend()` prevents the current MeshCore Dispatcher from dequeuing or transmitting queued MeshCore packets (including boot adverts, ACKs, replies and forwarded traffic). LoRa receive remains enabled.
+- The RX-only bench image is intended for initial BLE/UI and receive-side bench checks. It is not a normal mesh node and must not be used to assess normal mesh transmission or routing.
+- The interlock blocks the current MeshCore Dispatcher transmit path; it is not a hardware-level RF disable or a guarantee against every possible future or separately added transmit path. Do not treat it as regulatory approval or as proof that the radio is physically incapable of transmitting.
+- The current PlatformIO base configuration sets `LORA_FREQ=869.618`, `LORA_BW=62.5`, `LORA_SF=8` and `LORA_TX_POWER=22`. These are firmware defaults, not a regulatory approval or confirmation that the complete RF configuration is compliant.
+- For the first Android/BLE checks, use the RX-only bench package and do not initiate LoRa messaging.
 
 ## First boot
 
@@ -56,8 +59,9 @@ This checklist is required before treating the Mercury BLE firmware as field-rea
 - [ ] Read self information, device information, battery/storage, channels and contacts.
 - [ ] Confirm the app does not display or log channel secrets. Standard CMD_GET_CHANNEL still sends the 16-byte channel secret to the authenticated PAIRED client over the encrypted BLE link; the paired phone must be treated as trusted with those channel keys.
 - [ ] Confirm private identity key export remains disabled in the firmware.
-- [ ] Confirm LoRa radio configuration and standard MeshCore routing remain unchanged.
-- [ ] Confirm the second Heltec device can still be used with the normal MeshCore firmware.
+- [ ] On the RX-only bench image, verify receive-side behaviour only; do not expect normal MeshCore transmission or routing.
+- [ ] Test normal MeshCore routing only later, with the normal firmware, after RF configuration and local regulatory requirements have been reviewed.
+- [ ] Confirm the second Heltec device remains untouched as the fallback.
 
 ## Release decision
 
