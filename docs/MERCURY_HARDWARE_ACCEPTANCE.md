@@ -2,6 +2,11 @@
 
 This checklist is required before treating the Mercury BLE firmware as field-ready. Passing a compiler build is not a substitute for testing on the actual Heltec V3 hardware.
 
+## Build source traceability
+
+- Firmware source baseline reviewed for this acceptance cycle: `eea8318d081c052866d952b40af802cd151965e4` (`feature/mercury-security-core`).
+- The CI artifact must be built from the resulting branch commit and include both `firmware.bin` and `firmware-merged.bin`, plus `SHA256SUMS.txt`. Verify the artifact's run and commit before flashing.
+
 ## Before flashing
 
 - [ ] Confirm the exact board model/revision and flash size match the Heltec WiFi LoRa 32 V3 target (ESP32-S3FN8, SX1262, 8 MB flash).
