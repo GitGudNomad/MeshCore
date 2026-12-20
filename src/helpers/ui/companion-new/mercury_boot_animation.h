@@ -173,35 +173,37 @@ static inline void dissolve(uint8_t amount) {
 }
 
 static inline void drawMercuryEmblem(uint8_t reveal) {
-  // The globe resolves first; Mercury's winged cap is then drawn in deliberate strokes.
-  if (reveal >= 1) ellipse(64,19,16,15);
-  if (reveal >= 3) ellipse(64,19,7,15);
-  if (reveal >= 4) ellipse(64,19,12,15);
-  if (reveal >= 5) ellipse(64,19,16,6);
-  if (reveal >= 6) line(48,19,80,19);
+  // Raise the complete globe-and-winged-cap artwork by four pixels to balance
+  // the title card on the 128x64 OLED. Keep the PROJECT/MERCURY text baseline.
+  constexpr int8_t kEmblemYOffset = -4;
+  const auto ey = [](int y) { return y + kEmblemYOffset; };
 
-  // Hat brim: a long, rising silhouette that sits across the globe.
+  if (reveal >= 1) ellipse(64,ey(19),16,15);
+  if (reveal >= 3) ellipse(64,ey(19),7,15);
+  if (reveal >= 4) ellipse(64,ey(19),12,15);
+  if (reveal >= 5) ellipse(64,ey(19),16,6);
+  if (reveal >= 6) line(48,ey(19),80,ey(19));
+
   if (reveal >= 8) {
-    line(45,25,80,19); line(80,19,84,20);
-    line(84,20,78,24); line(78,24,45,27);
-    line(45,27,45,25);
+    line(45,ey(25),80,ey(19)); line(80,ey(19),84,ey(20));
+    line(84,ey(20),78,ey(24)); line(78,ey(24),45,ey(27));
+    line(45,ey(27),45,ey(25));
   }
-  // Crown and the two swept wings.
   if (reveal >= 10) {
-    line(57,20,59,12); line(59,12,64,8);
-    line(64,8,70,11); line(70,11,72,19);
-    line(59,13,69,13); line(60,16,70,16);
+    line(57,ey(20),59,ey(12)); line(59,ey(12),64,ey(8));
+    line(64,ey(8),70,ey(11)); line(70,ey(11),72,ey(19));
+    line(59,ey(13),69,ey(13)); line(60,ey(16),70,ey(16));
   }
   if (reveal >= 12) {
-    line(57,17,49,13); line(49,13,43,12);
-    line(43,12,48,17); line(48,17,54,20);
-    line(71,16,78,10); line(78,10,87,7);
-    line(87,7,82,14); line(82,14,75,19);
+    line(57,ey(17),49,ey(13)); line(49,ey(13),43,ey(12));
+    line(43,ey(12),48,ey(17)); line(48,ey(17),54,ey(20));
+    line(71,ey(16),78,ey(10)); line(78,ey(10),87,ey(7));
+    line(87,ey(7),82,ey(14)); line(82,ey(14),75,ey(19));
   }
   if (reveal >= 14) {
-    line(48,15,43,15); line(43,15,39,13);
-    line(78,13,84,11); line(84,11,90,8);
-    pixel(64,6); pixel(66,7);
+    line(48,ey(15),43,ey(15)); line(43,ey(15),39,ey(13));
+    line(78,ey(13),84,ey(11)); line(84,ey(11),90,ey(8));
+    pixel(64,ey(6)); pixel(66,ey(7));
   }
 }
 
