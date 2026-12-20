@@ -1,15 +1,23 @@
-# Project Mercury — Heltec V3 hardware acceptance checklist
+# Project Mercury — Heltec Firmware hardware acceptance checklist
 
 This checklist is required before treating the Mercury BLE firmware as field-ready. Passing a compiler build is not a substitute for testing on the actual Heltec V3 hardware.
 
 ## Before flashing
 
-- [ ] Confirm the exact board revision and flash size match the Heltec V3 target.
+- [ ] Confirm the exact board model/revision and flash size match the Heltec WiFi LoRa 32 V3 target (ESP32-S3FN8, SX1262, 8 MB flash).
 - [ ] Keep the second Heltec device untouched as a known-good fallback.
 - [ ] Save the current firmware image and note the current MeshCore settings.
 - [ ] Confirm the merged firmware image and SHA-256 manifest came from the same successful CI run and commit.
+- [ ] Connect the correct LoRa antenna before powering the board. Never transmit without the antenna connected.
 - [ ] Do not enable Secure Boot, flash encryption or burn eFuses during this test.
-- [ ] Do not transmit LoRa packets until the region, frequency, bandwidth, spreading factor, power and duty-cycle configuration has been checked for the intended operating location.
+- [ ] Do not transmit LoRa packets until the region, frequency, bandwidth, spreading factor, power, antenna gain and duty-cycle/channel-access configuration has been checked for the intended operating location.
+
+## Radio note — important for bench testing
+
+- The Mercury build inherits ENABLE_ADVERT_ON_BOOT=1; treat startup as potentially radio-active because the device may send a MeshCore advert after boot.
+- The current PlatformIO base configuration sets LORA_FREQ=869.618, LORA_BW=62.5, LORA_SF=8 and LORA_TX_POWER=22. These are firmware defaults, not a regulatory approval or confirmation that the complete RF configuration is compliant.
+- In this initial target, “BLE-only” describes the phone-to-device command interface and the disabled Wi-Fi interface. The SX1262 LoRa radio remains part of the firmware and is not a receive-only radio.
+- For the first Android/BLE checks, use the correct attached antenna and do not initiate LoRa messaging until the RF settings and operating conditions have been verified.
 
 ## First boot
 
@@ -41,7 +49,7 @@ This checklist is required before treating the Mercury BLE firmware as field-rea
 
 - [ ] Complete the read-only Companion Protocol handshake.
 - [ ] Read self information, device information, battery/storage, channels and contacts.
-- [ ] Confirm the app does not display or log channel secrets. Standard `CMD_GET_CHANNEL` still sends the 16-byte channel secret to the authenticated PAIRED client over the encrypted BLE link; the paired phone must be treated as trusted with those channel keys.
+- [ ] Confirm the app does not display or log channel secrets. Standard CMD_GET_CHANNEL still sends the 16-byte channel secret to the authenticated PAIRED client over the encrypted BLE link; the paired phone must be treated as trusted with those channel keys.
 - [ ] Confirm private identity key export remains disabled in the firmware.
 - [ ] Confirm LoRa radio configuration and standard MeshCore routing remain unchanged.
 - [ ] Confirm the second Heltec device can still be used with the normal MeshCore firmware.
