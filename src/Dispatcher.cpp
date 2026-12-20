@@ -273,6 +273,12 @@ void Dispatcher::processRecvPacket(Packet* pkt) {
 }
 
 void Dispatcher::checkSend() {
+#ifdef MERCURY_BENCH_RX_ONLY
+  // Bench-only safety interlock: keep the radio initialised for receive tests,
+  // but never dequeue or transmit MeshCore packets (including boot adverts,
+  // ACKs, replies and forwarded traffic). Do not use this build as a mesh node.
+  return;
+#endif
   if (_mgr->getOutboundCount(_ms->getMillis()) == 0) return;
   
   updateTxBudget();
