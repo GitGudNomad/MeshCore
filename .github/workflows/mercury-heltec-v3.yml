@@ -1,0 +1,64 @@
+name: Mercury Heltec V3 firmware
+
+on:
+  push:
+    branches:
+      - feature/mercury-heltec-boot-animation
+      - feature/mercury-security-core
+  pull_request:
+    branches:
+      - feature/mercury-heltec-boot-animation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-heltec-v3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out firmware source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PlatformIO
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install platformio
+
+      - name: Build Mercury BLE companion firmware
+        run: pio run -e Heltec_v3_companion_radio_ble_mercury
+
+      - name: Merge ESP32 flash images
+        run: pio run -e Heltec_v3_companion_radio_ble_mercury -t mergebin
+
+      - name: Verify build outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_DIR=".pio/build/Heltec_v3_companion_radio_ble_mercury"
+          test -s "$BUILD_DIR/firmware.bin"
+          test -s "$BUILD_DIR/firmware-merged.bin"
+          (cd "$BUILD_DIR" && sha256sum firmware.bin firmware-merged.bin > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          cp docs/MERCURY_SECURITY_ARCHITECTURE.md "$BUILD_DIR/README-Mercury-Security.txt"
+          cp docs/project-mercury-boot-animation.md "$BUILD_DIR/README-Mercury-Boot-Animation.txt"
+          cp docs/MERCURY_HARDWARE_ACCEPTANCE.md "$BUILD_DIR/README-Mercury-Hardware-Acceptance.txt"
+
+      - name: Upload flashable firmware package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-Mercury-Heltec-V3-BLE-firmware
+          path: |
+            .pio/build/Heltec_v3_companion_radio_ble_mercury/firmware.bin
+            .pio/build/Heltec_v3_companion_radio_ble_mercury/firmware-merged.bin
+            .pio/build/Heltec_v3_companion_radio_ble_mercury/SHA256SUMS.txt
+            .pio/build/Heltec_v3_companion_radio_ble_mercury/README-Mercury-Security.txt
+            .pio/build/Heltec_v3_companion_radio_ble_mercury/README-Mercury-Boot-Animation.txt
+            .pio/build/Heltec_v3_companion_radio_ble_mercury/README-Mercury-Hardware-Acceptance.txt
+          if-no-files-found: error
+          retention-days: 30
