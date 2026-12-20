@@ -499,12 +499,16 @@ public:
 #ifdef BLE_PIN_CODE
     } else if (_page == HomePage::BLUETOOTH) {
       display.setColor(UIColor::corp_blue);
-      display.drawXbm((display.width() - 32) / 2, 18,
+      display.drawXbm((display.width() - 32) / 2, 14,
           _task->isBluetoothEnabled() ? bluetooth_on : bluetooth_off,
           32, 32);
       display.setColor(UIColor::secondary_txt);
       display.setTextSize(1);
-      display.drawTextCentered(display.width() / 2, 64 - 11, "toggle: " PRESS_LABEL);
+      char pin_text[16];
+      snprintf(pin_text, sizeof(pin_text), "PIN: %06lu",
+          (unsigned long)_task->getBLEPin());
+      display.drawTextCentered(display.width() / 2, 47, pin_text);
+      display.drawTextCentered(display.width() / 2, 56, "toggle: " PRESS_LABEL);
 #endif
     } else if (_page == HomePage::ADVERT) {
       display.setColor(UIColor::corp_blue);
