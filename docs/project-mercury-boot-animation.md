@@ -13,13 +13,14 @@ Project Mercury is a working project codename, not the final application or prod
 3. Frames 29–56: a distinct spacecraft crosses the scene. It has a pointed nose, fuselage, cockpit, fins and animated engine exhaust. It is not the Mercury winged-foot emblem.
 4. Frames 53–56: exhaust particles linger after the rocket leaves. Frames 57–64: the complete scene dissolves using an ordered Bayer pattern.
 5. Frames 65–72: clean black pause between the space scene and the title.
-6. Frames 73–91: the MERCURY wordmark appears as a separate title card, holds, then cuts away.
+6. Frames 73–80: the globe resolves first, followed by the winged-cap Mercury insignia, drawn progressively in native-resolution vector strokes. Frames 81–83 reveal the PROJECT label; frames 84–87 reveal and hold MERCURY. Frames 88–91 perform the scanline handoff.
 7. Frames 92–95: black handoff before the normal firmware interface.
 
 ## Display constraints
 - The target OLED is 1-bit monochrome. All apparent shading is pixel stipple/dithering; no greyscale or colour is claimed.
 - Animation artwork is authored for the native 128x64 resolution.
 - A static 1 KiB framebuffer is used. No dynamic frame allocation.
+- The final identity card uses a compact globe-and-winged-cap insignia, not a generic rocket or stock logo; the spacecraft remains a separate story element.
 - Bitmap data is MSB-first, matching the SSD1306 adapter's Adafruit_GFX drawBitmap call.
 - Rendering uses the existing DisplayDriver and does not alter radio/network logic.
 
@@ -36,7 +37,8 @@ pio run -e Heltec_v3_companion_radio_ble_mercury
 This is build-only. Do not flash a working module until the complete build succeeds. Test one development module and retain the second as a known-good MeshCore reference.
 
 ## Hardware acceptance checklist
-- [ ] Full PlatformIO build succeeds.
+- [ ] Full PlatformIO build succeeds, including the combined security + animation Heltec target.
+- [ ] CI artifact contains both the security architecture guide and boot-animation guide alongside both firmware images and SHA-256 checksums.
 - [ ] OLED orientation, rocket legibility and title-card alignment verified on the exact Heltec revision.
 - [ ] Full 9.6-second animation completes without stutter or watchdog resets.
 - [ ] BLE starts normally and Android pairing/reconnection work.

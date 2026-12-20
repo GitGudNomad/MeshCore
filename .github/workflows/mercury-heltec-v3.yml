@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - feature/mercury-heltec-boot-animation
+      - feature/mercury-security-core
+  pull_request:
+    branches:
+      - feature/mercury-heltec-boot-animation
   workflow_dispatch:
 
 permissions:
@@ -27,11 +31,20 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install platformio
 
+      - name: Run native regression tests
+        run: pio test -e native -e native_kiss_modem -vv
+
       - name: Build Mercury BLE companion firmware
         run: pio run -e Heltec_v3_companion_radio_ble_mercury
 
       - name: Merge ESP32 flash images
         run: pio run -e Heltec_v3_companion_radio_ble_mercury -t mergebin
+
+      - name: Build radio-transmit-blocked bench firmware
+        run: pio run -e Heltec_v3_companion_radio_ble_mercury_bench_rx_only
+
+      - name: Merge bench flash images
+        run: pio run -e Heltec_v3_companion_radio_ble_mercury_bench_rx_only -t mergebin
 
       - name: Verify build outputs
         shell: bash
@@ -40,8 +53,16 @@ jobs:
           BUILD_DIR=".pio/build/Heltec_v3_companion_radio_ble_mercury"
           test -s "$BUILD_DIR/firmware.bin"
           test -s "$BUILD_DIR/firmware-merged.bin"
-          sha256sum "$BUILD_DIR/firmware.bin" "$BUILD_DIR/firmware-merged.bin" > "$BUILD_DIR/SHA256SUMS.txt"
-          cp docs/project-mercury-boot-animation.md "$BUILD_DIR/README-Mercury.txt"
+          (cd "$BUILD_DIR" && sha256sum firmware.bin firmware-merged.bin > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          cp docs/MERCURY_SECURITY_ARCHITECTURE.md "$BUILD_DIR/README-Mercury-Security.txt"
+          cp docs/project-mercury-boot-animation.md "$BUILD_DIR/README-Mercury-Boot-Animation.txt"
+          cp docs/MERCURY_HARDWARE_ACCEPTANCE.md "$BUILD_DIR/README-Mercury-Hardware-Acceptance.txt"
+          BENCH_DIR=".pio/build/Heltec_v3_companion_radio_ble_mercury_bench_rx_only"
+          test -s "$BENCH_DIR/firmware.bin"
+          test -s "$BENCH_DIR/firmware-merged.bin"
+          (cd "$BENCH_DIR" && sha256sum firmware.bin firmware-merged.bin > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          cp docs/MERCURY_HARDWARE_ACCEPTANCE.md "$BENCH_DIR/README-Mercury-Hardware-Acceptance.txt"
+          echo "Bench image: MERCURY_BENCH_RX_ONLY=1; Dispatcher TX disabled; RX remains enabled." > "$BENCH_DIR/README-Bench-RX-Only.txt"
 
       - name: Upload flashable firmware package
         uses: actions/upload-artifact@v4
@@ -51,6 +72,21 @@ jobs:
             .pio/build/Heltec_v3_companion_radio_ble_mercury/firmware.bin
             .pio/build/Heltec_v3_companion_radio_ble_mercury/firmware-merged.bin
             .pio/build/Heltec_v3_companion_radio_ble_mercury/SHA256SUMS.txt
-            .pio/build/Heltec_v3_companion_radio_ble_mercury/README-Mercury.txt
+            .pio/build/Heltec_v3_companion_radio_ble_mercury/README-Mercury-Security.txt
+            .pio/build/Heltec_v3_companion_radio_ble_mercury/README-Mercury-Boot-Animation.txt
+            .pio/build/Heltec_v3_companion_radio_ble_mercury/README-Mercury-Hardware-Acceptance.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload radio-transmit-blocked bench package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-Mercury-Heltec-V3-BLE-BENCH-RX-ONLY
+          path: |
+            .pio/build/Heltec_v3_companion_radio_ble_mercury_bench_rx_only/firmware.bin
+            .pio/build/Heltec_v3_companion_radio_ble_mercury_bench_rx_only/firmware-merged.bin
+            .pio/build/Heltec_v3_companion_radio_ble_mercury_bench_rx_only/SHA256SUMS.txt
+            .pio/build/Heltec_v3_companion_radio_ble_mercury_bench_rx_only/README-Mercury-Hardware-Acceptance.txt
+            .pio/build/Heltec_v3_companion_radio_ble_mercury_bench_rx_only/README-Bench-RX-Only.txt
           if-no-files-found: error
           retention-days: 30

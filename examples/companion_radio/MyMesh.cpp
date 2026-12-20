@@ -6,6 +6,19 @@
 #endif
 #include <Mesh.h>
 
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  #include <helpers/mercury_security/MercurySecurityCore.h>
+  #if defined(ENABLE_PRIVATE_KEY_IMPORT) || defined(ENABLE_PRIVATE_KEY_EXPORT)
+    #error "Mercury firmware must disable private-key import and export"
+  #endif
+  #if defined(ENABLE_WIFI_INTERFACE)
+    #error "Initial Mercury security target must not expose the Wi-Fi serial interface"
+  #endif
+  #if defined(BLE_DEBUG_LOGGING)
+    #error "Mercury firmware must not log BLE pairing passkeys"
+  #endif
+#endif
+
 #define CMD_APP_START                 1
 #define CMD_SEND_TXT_MSG              2
 #define CMD_SEND_CHANNEL_TXT_MSG      3
@@ -66,6 +79,43 @@
 #define CMD_GET_DEFAULT_FLOOD_SCOPE   64
 #define CMD_SEND_RAW_PACKET           65
 #define CMD_RUN_CLI_COMMAND           66  // v14+
+
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+// The paired role is intentionally limited to normal read and messaging
+// operations. Until the app and firmware implement an administrator-auth
+// handshake, device/radio configuration and unrestricted transmission remain
+// unavailable to a merely paired BLE client.
+static bool mercuryCommandRequiresAdmin(uint8_t command) {
+  switch (command) {
+    case CMD_REBOOT:
+    case CMD_SET_DEVICE_PIN:
+    case CMD_FACTORY_RESET:
+    case CMD_RUN_CLI_COMMAND:
+    case CMD_SET_ADVERT_NAME:
+    case CMD_SET_ADVERT_LATLON:
+    case CMD_SET_DEVICE_TIME:
+    case CMD_SET_RADIO_PARAMS:
+    case CMD_SET_RADIO_TX_POWER:
+    case CMD_SET_TUNING_PARAMS:
+    case CMD_SET_OTHER_PARAMS:
+    case CMD_SET_PATH_HASH_MODE:
+    case CMD_SET_CHANNEL:
+    case CMD_SET_CUSTOM_VAR:
+    case CMD_SET_FLOOD_SCOPE_KEY:
+    case CMD_SET_DEFAULT_FLOOD_SCOPE:
+    case CMD_SET_AUTOADD_CONFIG:
+    case CMD_SEND_CONTROL_DATA:
+    case CMD_SEND_RAW_PACKET:
+    case CMD_SEND_RAW_DATA:
+    case CMD_SIGN_START:
+    case CMD_SIGN_DATA:
+    case CMD_SIGN_FINISH:
+      return true;
+    default:
+      return false;
+  }
+}
+#endif
 
 // Stats sub-types for CMD_GET_STATS
 #define STATS_TYPE_CORE               0
@@ -1042,6 +1092,26 @@ void MyMesh::startInterface(BaseSerialInterface &serial) {
 }
 
 void MyMesh::handleCmdFrame(size_t len) {
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  // The BLE interface reports connected only after its ESP32 security callback
+  // confirms encrypted MITM authentication. The Mercury target is BLE-only.
+  if (!_serial) {
+    return;
+  }
+  if (!_serial->isConnected() ||
+      !_mercury_security.isSessionActive(millis())) {
+    writeDisabledFrame();
+    return;
+  }
+#endif
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  if (mercuryCommandRequiresAdmin(cmd_frame[0]) &&
+      static_cast<uint8_t>(_mercury_security.accessLevel(millis())) <
+          static_cast<uint8_t>(MercurySecurityCore::AccessLevel::ADMIN)) {
+    writeDisabledFrame();
+    return;
+  }
+#endif
   if (cmd_frame[0] == CMD_DEVICE_QUERY && len >= 2) { // sent when app establishes connection
     app_target_ver = cmd_frame[1];                    // which version of protocol does app understand
 
@@ -1050,7 +1120,13 @@ void MyMesh::handleCmdFrame(size_t len) {
     out_frame[i++] = FIRMWARE_VER_CODE;
     out_frame[i++] = MAX_CONTACTS / 2;   // v3+
     out_frame[i++] = MAX_GROUP_CHANNELS; // v3+
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+    // Preserve the legacy response layout but never disclose the pairing PIN
+    // through the Companion Protocol.
+    memset(&out_frame[i], 0, 4);
+#else
     memcpy(&out_frame[i], &_prefs.ble_pin, 4);
+#endif
     i += 4;
     memset(&out_frame[i], 0, 12);
     strcpy((char *)&out_frame[i], FIRMWARE_BUILD_DATE);
@@ -2565,6 +2641,36 @@ void MyMesh::checkCLIRescueCmd() {
 }
 
 void MyMesh::checkSerialInterface() {
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  const uint32_t now_ms = millis();
+  const bool transport_authenticated = _serial && _serial->isConnected();
+  const uint32_t connection_generation =
+      _serial ? _serial->connectionGeneration() : 0;
+
+  if (transport_authenticated) {
+    if (!_mercury_transport_authenticated ||
+        connection_generation != _mercury_connection_generation) {
+      // A new BLE link always gets a new bounded session. The generation
+      // counter catches disconnect/reconnect cycles the main loop could miss.
+      _mercury_security.clear();
+      _mercury_transport_authenticated =
+          _mercury_security.establishAuthenticatedSession(
+              MercurySecurityCore::AccessLevel::PAIRED,
+              now_ms,
+              MercurySecurityCore::MAX_SESSION_LIFETIME_MS);
+      _mercury_connection_generation = connection_generation;
+    } else if (!_mercury_security.isSessionActive(now_ms)) {
+      // Keep the authentication latch set after expiry; traffic cannot renew
+      // the session. The peer must disconnect and authenticate again.
+      _mercury_security.clear();
+    }
+  } else {
+    _mercury_security.clear();
+    _mercury_transport_authenticated = false;
+    _mercury_connection_generation = connection_generation;
+  }
+#endif
+
   size_t len = _serial->checkRecvFrame(cmd_frame);
   if (len > 0) {
     handleCmdFrame(len);

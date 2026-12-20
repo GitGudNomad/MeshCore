@@ -12,7 +12,12 @@ class SerialBLEInterface : public BaseSerialInterface, BLESecurityCallbacks, BLE
   BLEServer *pServer;
   BLEService *pService;
   BLECharacteristic * pTxCharacteristic;
-  bool deviceConnected;
+  volatile bool deviceConnected; // updated by BLE callbacks; read by the main loop
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  volatile uint32_t connection_generation;
+  uint8_t active_peer_address[6];
+  bool active_peer_address_valid;
+#endif
   bool oldDeviceConnected;
   bool _isEnabled;
   uint16_t last_conn_id;
@@ -47,6 +52,7 @@ protected:
   void onConnect(BLEServer* pServer, esp_ble_gatts_cb_param_t *param) override;
   void onMtuChanged(BLEServer* pServer, esp_ble_gatts_cb_param_t* param) override;
   void onDisconnect(BLEServer* pServer) override;
+  void onDisconnect(BLEServer* pServer, esp_ble_gatts_cb_param_t* param) override;
 
   // BLECharacteristicCallbacks methods
   void onWrite(BLECharacteristic* pCharacteristic, esp_ble_gatts_cb_param_t* param) override;
@@ -56,6 +62,11 @@ public:
     pServer = NULL;
     pService = NULL;
     deviceConnected = false;
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+    connection_generation = 0;
+    memset(active_peer_address, 0, sizeof(active_peer_address));
+    active_peer_address_valid = false;
+#endif
     oldDeviceConnected = false;
     adv_restart_time = 0;
     _isEnabled = false;
@@ -81,6 +92,9 @@ public:
   bool isEnabled() const override { return _isEnabled; }
 
   bool isConnected() const override;
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  uint32_t connectionGeneration() const override { return connection_generation; }
+#endif
 
   bool isWriteBusy() const override;
   size_t writeFrame(const uint8_t src[], size_t len) override;

@@ -1,6 +1,19 @@
 #include <Arduino.h>
 #include "target.h"
 
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  #include <esp_random.h>
+
+  // MeshCore network identity creation must use the ESP32-S3 hardware RNG
+  // while the temporary entropy source is enabled by companion_radio setup().
+  class MercuryHardwareRNG : public mesh::RNG {
+  public:
+    void random(uint8_t* dest, size_t sz) override {
+      esp_fill_random(dest, sz);
+    }
+  };
+#endif
+
 HeltecV3Board board;
 
 #if defined(P_LORA_SCLK)
@@ -36,6 +49,11 @@ bool radio_init() {
 }
 
 mesh::LocalIdentity radio_new_identity() {
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  MercuryHardwareRNG rng;
+  return mesh::LocalIdentity(&rng);  // ESP32-S3 hardware entropy
+#else
   RadioNoiseListener rng(radio);
   return mesh::LocalIdentity(&rng);  // create new random identity
+#endif
 }

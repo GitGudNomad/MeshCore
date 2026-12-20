@@ -24,6 +24,10 @@
 
 #include "DataStore.h"
 #include <helpers/CompanionNodePrefs.h>
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+#include <helpers/mercury_security/MercurySecurityCore.h>
+#endif
+
 
 #include <RTClib.h>
 #include <helpers/ArduinoHelpers.h>
@@ -228,6 +232,12 @@ private:
   uint32_t _iter_filter_since;
   uint32_t _most_recent_lastmod;
   uint32_t _active_ble_pin;
+#ifdef MERCURY_SECURITY_CORE_ENABLED
+  MercurySecurityCore _mercury_security;
+  bool _mercury_transport_authenticated = false;
+  uint32_t _mercury_connection_generation = 0;
+#endif
+
   bool _iter_started;
   bool _cli_rescue;
   bool send_unscoped;   // force un-scoped flood (instead of using send_scope)
