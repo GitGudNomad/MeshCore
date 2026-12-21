@@ -1,0 +1,67 @@
+name: Project Mercury boot-only Heltec V3 firmware
+
+on:
+  push:
+    branches:
+      - feature/mercury-boot-only
+  pull_request:
+    branches:
+      - feature/mercury-heltec-boot-animation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-heltec-v3-boot-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out firmware source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PlatformIO
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install platformio
+
+      - name: Build standard MeshCore BLE companion with Mercury boot screen
+        run: pio run -e Heltec_v3_companion_radio_ble_mercury_boot
+
+      - name: Merge ESP32 flash images
+        run: pio run -e Heltec_v3_companion_radio_ble_mercury_boot -t mergebin
+
+      - name: Verify build outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_DIR=".pio/build/Heltec_v3_companion_radio_ble_mercury_boot"
+          test -s "$BUILD_DIR/firmware.bin"
+          test -s "$BUILD_DIR/firmware-merged.bin"
+          (cd "$BUILD_DIR" && sha256sum firmware.bin firmware-merged.bin > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          cat > "$BUILD_DIR/README-Mercury-Boot-Only.txt" <<'EOF'
+          Project Mercury boot-only firmware
+          Hardware: Heltec WiFi LoRa 32 V3 (ESP32-S3)
+          Base: standard MeshCore BLE companion firmware
+          Included: cinematic Project Mercury startup animation and winged-cap/globe insignia reveal
+          Not included: Mercury security-core changes, BLE session enforcement, key import/export restrictions, Wi-Fi removal, or security-specific command gating.
+          Normal MeshCore companion functionality and home interface are inherited from the stock BLE companion target.
+          This is a build artifact; physical OLED, BLE, and LoRa behaviour still require hardware validation.
+          EOF
+
+      - name: Upload flashable firmware package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-Mercury-Boot-Only-Heltec-V3
+          path: |
+            .pio/build/Heltec_v3_companion_radio_ble_mercury_boot/firmware.bin
+            .pio/build/Heltec_v3_companion_radio_ble_mercury_boot/firmware-merged.bin
+            .pio/build/Heltec_v3_companion_radio_ble_mercury_boot/SHA256SUMS.txt
+            .pio/build/Heltec_v3_companion_radio_ble_mercury_boot/README-Mercury-Boot-Only.txt
+          if-no-files-found: error
+          retention-days: 30

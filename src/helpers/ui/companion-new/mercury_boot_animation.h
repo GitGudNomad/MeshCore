@@ -172,6 +172,39 @@ static inline void dissolve(uint8_t amount) {
   }
 }
 
+static inline void drawMercuryEmblem(uint8_t reveal) {
+  // The globe resolves first; Mercury's winged cap is then drawn in deliberate strokes.
+  if (reveal >= 1) ellipse(64,13,16,15);
+  if (reveal >= 3) ellipse(64,13,7,15);
+  if (reveal >= 4) ellipse(64,13,12,15);
+  if (reveal >= 5) ellipse(64,13,16,6);
+  if (reveal >= 6) line(48,13,80,13);
+
+  // Hat brim: a long, rising silhouette that sits across the globe.
+  if (reveal >= 8) {
+    line(45,19,80,13); line(80,13,84,14);
+    line(84,14,78,18); line(78,18,45,21);
+    line(45,21,45,19);
+  }
+  // Crown and the two swept wings.
+  if (reveal >= 10) {
+    line(57,14,59,6); line(59,6,64,2);
+    line(64,2,70,5); line(70,5,72,13);
+    line(59,7,69,7); line(60,10,70,10);
+  }
+  if (reveal >= 12) {
+    line(57,11,49,7); line(49,7,43,6);
+    line(43,6,48,11); line(48,11,54,14);
+    line(71,10,78,4); line(78,4,87,1);
+    line(87,1,82,8); line(82,8,75,13);
+  }
+  if (reveal >= 14) {
+    line(48,9,43,9); line(43,9,39,7);
+    line(78,7,84,5); line(84,5,90,2);
+    pixel(64,0); pixel(66,1);
+  }
+}
+
 static inline uint16_t render(DisplayDriver& display,uint32_t elapsed_ms) {
   memset(frame_buffer,0,sizeof(frame_buffer));
   uint8_t frame=(uint8_t)(elapsed_ms/kFrameIntervalMs);
@@ -183,14 +216,22 @@ static inline uint16_t render(DisplayDriver& display,uint32_t elapsed_ms) {
     display.setColor(UIColor::corp_blue);
     display.drawXbm(0,0,frame_buffer,128,64);
   } else if (frame>=73 && frame<=91) {
-    // Clean title card: the wordmark is separate from the spacecraft scene.
+    // Resolve the Mercury globe-and-winged-cap insignia before revealing its name.
+    const uint8_t reveal = (uint8_t)(frame - 72);
+    drawMercuryEmblem(reveal);
     display.setColor(UIColor::corp_blue);
-    display.drawRect(22,17,84,1);
-    display.drawRect(22,47,84,1);
-    display.setTextSize(2);
-    display.drawTextCentered(64,25,"MERCURY");
+    display.drawXbm(0,0,frame_buffer,128,64);
+
+    if (frame>=81) {
+      display.setTextSize(1);
+      display.drawTextCentered(64,35,"PROJECT");
+    }
+    if (frame>=84) {
+      display.setTextSize(2);
+      display.drawTextCentered(64,47,"MERCURY");
+    }
     if (frame>=88) {
-      // Brief, intentional scanline cut before the normal MeshCore UI.
+      // A brief scanline cut hands control to the normal MeshCore interface.
       display.setColor(UIColor::window_bkg);
       display.fillRect(0,32,128,(frame-87)*8);
     }
