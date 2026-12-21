@@ -174,34 +174,34 @@ static inline void dissolve(uint8_t amount) {
 
 static inline void drawMercuryEmblem(uint8_t reveal) {
   // The globe resolves first; Mercury's winged cap is then drawn in deliberate strokes.
-  if (reveal >= 1) ellipse(64,19,16,15);
-  if (reveal >= 3) ellipse(64,19,7,15);
-  if (reveal >= 4) ellipse(64,19,12,15);
-  if (reveal >= 5) ellipse(64,19,16,6);
-  if (reveal >= 6) line(48,19,80,19);
+  if (reveal >= 1) ellipse(64,13,16,15);
+  if (reveal >= 3) ellipse(64,13,7,15);
+  if (reveal >= 4) ellipse(64,13,12,15);
+  if (reveal >= 5) ellipse(64,13,16,6);
+  if (reveal >= 6) line(48,13,80,13);
 
   // Hat brim: a long, rising silhouette that sits across the globe.
   if (reveal >= 8) {
-    line(45,25,80,19); line(80,19,84,20);
-    line(84,20,78,24); line(78,24,45,27);
-    line(45,27,45,25);
+    line(45,19,80,13); line(80,13,84,14);
+    line(84,14,78,18); line(78,18,45,21);
+    line(45,21,45,19);
   }
   // Crown and the two swept wings.
   if (reveal >= 10) {
-    line(57,20,59,12); line(59,12,64,8);
-    line(64,8,70,11); line(70,11,72,19);
-    line(59,13,69,13); line(60,16,70,16);
+    line(57,14,59,6); line(59,6,64,2);
+    line(64,2,70,5); line(70,5,72,13);
+    line(59,7,69,7); line(60,10,70,10);
   }
   if (reveal >= 12) {
-    line(57,17,49,13); line(49,13,43,12);
-    line(43,12,48,17); line(48,17,54,20);
-    line(71,16,78,10); line(78,10,87,7);
-    line(87,7,82,14); line(82,14,75,19);
+    line(57,11,49,7); line(49,7,43,6);
+    line(43,6,48,11); line(48,11,54,14);
+    line(71,10,78,4); line(78,4,87,1);
+    line(87,1,82,8); line(82,8,75,13);
   }
   if (reveal >= 14) {
-    line(48,15,43,15); line(43,15,39,13);
-    line(78,13,84,11); line(84,11,90,8);
-    pixel(64,6); pixel(66,7);
+    line(48,9,43,9); line(43,9,39,7);
+    line(78,7,84,5); line(84,5,90,2);
+    pixel(64,0); pixel(66,1);
   }
 }
 
@@ -224,11 +224,11 @@ static inline uint16_t render(DisplayDriver& display,uint32_t elapsed_ms) {
 
     if (frame>=81) {
       display.setTextSize(1);
-      display.drawTextCentered(64,42,"PROJECT");
+      display.drawTextCentered(64,35,"PROJECT");
     }
     if (frame>=84) {
       display.setTextSize(2);
-      display.drawTextCentered(64,54,"MERCURY");
+      display.drawTextCentered(64,47,"MERCURY");
     }
     if (frame>=88) {
       // A brief scanline cut hands control to the normal MeshCore interface.
